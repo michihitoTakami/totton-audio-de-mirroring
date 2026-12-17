@@ -24,6 +24,9 @@ uv run --extra dev pytest -m "not slow and not gpu" --tb=short
 
 # 5. 全 hook をまとめて確認したい場合
 uv run pre-commit run --all-files
+
+# 6. push 前に local-ci と同じ検査をコミット単位で確認したい場合
+uv run --frozen --extra dev python scripts/local_ci.py run --sha HEAD
 ```
 
 ## Decision Rules
@@ -32,7 +35,9 @@ uv run pre-commit run --all-files
 - カバレッジ確認: `uv run pytest --cov=totton_audio_de_mirroring --cov-report=term`
   （目標: 全体 80%、filters/データローダ等クリティカルパス 90%+、scripts 50%）
 - GPU 依存テストは `-m gpu`、重いテストは `-m slow` で個別実行
-- C++ (`cpp/`) を触った場合は pre-push hook で clang-tidy と cmake build + ctest も走る
+- pre-push hook の `local-ci` は、push するコミットのクリーンチェックアウト上で ruff / mypy / pytest（カバレッジ 80% 未満は失敗）/ C++ build + ctest を実行する。未コミット・untracked のファイルは検査対象に入らない
+- `local-ci` の結果はコミットステータスとして GitHub に送られ、main のルールセットがマージ条件にしている。送信に失敗した場合は `.git/local-ci/publish.log` を確認し、`scripts/local_ci.py publish --sha <sha>` で再送する
+- C++ (`cpp/`) を触った場合は pre-push hook で clang-tidy も走る
 
 ## Constraints
 
