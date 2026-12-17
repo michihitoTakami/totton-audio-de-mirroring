@@ -699,7 +699,7 @@ def _normalize_gain(
     gain = float(np.abs(response[0]))
     if gain <= 0.0:
         raise ValueError("Prototype has non-positive passband gain.")
-    return taps * (float(upsample_ratio) / gain)
+    return np.asarray(taps * (float(upsample_ratio) / gain))
 
 
 def _response_at_freq(freqs: np.ndarray, response: np.ndarray, freq_hz: float) -> float:
