@@ -747,7 +747,7 @@ def apply_soft_clip(signal: np.ndarray, drive: float = 2.0) -> np.ndarray:
     _validate_signal(signal)
     _validate_positive_float(drive, "drive")
 
-    return np.tanh(signal * drive)
+    return np.asarray(np.tanh(signal * drive))
 
 
 _SIGNAL_GENERATORS: dict[str, Callable[..., np.ndarray]] = {
@@ -901,7 +901,7 @@ def _scale_to_amplitude(signal: np.ndarray, amplitude: float) -> np.ndarray:
     if max_abs == 0.0:
         return signal.astype(np.float32)
     scaled = signal * (amplitude / max_abs)
-    return scaled.astype(np.float32)
+    return np.asarray(scaled.astype(np.float32))
 
 
 def _time_axis(sample_rate: int, duration_sec: float) -> np.ndarray:
