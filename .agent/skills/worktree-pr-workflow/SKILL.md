@@ -36,7 +36,7 @@ Longer explanation with physical basis if relevant.
 
 Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>"
 
-# 5. push（pre-push hooks: mypy + pytest + C++ build/ctest が走る）
+# 5. push（pre-push hook: local-ci がクリーンチェックアウトで ruff + mypy + pytest + C++ build/ctest を実行し、結果を local-ci ステータスとして送る）
 git push -u origin feat/issue-NNN-short-name
 
 # 6. PR 作成
