@@ -23,12 +23,30 @@ def test_energy() -> None:
 
 @pytest.mark.slow
 def test_plot(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Generate both figures with a local stereo fixture."""
+    """Generate all figures with a local stereo fixture."""
     path = tmp_path / "a.wav"
     sf.write(path, np.random.default_rng(27).normal(0, 0.01, (4096, 2)), 88200)
     monkeypatch.setattr(
-        sys, "argv", ["plot", "--output", str(tmp_path), "--pair", str(path), str(path)]
+        sys,
+        "argv",
+        [
+            "plot",
+            "--output",
+            str(tmp_path),
+            "--pair",
+            str(path),
+            str(path),
+            "--trio",
+            str(path),
+            str(path),
+            str(path),
+        ],
     )
     plots.main()
-    for name in ("peak_focus", "peak_focus_bands", "peak_symmetric"):
+    for name in (
+        "peak_focus",
+        "peak_focus_bands",
+        "peak_symmetric",
+        "peak_symmetric_bands",
+    ):
         assert (tmp_path / f"{name}.png").read_bytes().startswith(b"\x89PNG")

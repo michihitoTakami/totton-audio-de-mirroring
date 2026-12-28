@@ -104,7 +104,7 @@ def plot_clicks(
 def band_change(
     a: np.ndarray, b: np.ndarray, rate: int
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Return the Focus / Contrast energy ratio in non-overlapping 1 kHz bands.
+    """Return the candidate / reference energy ratio in non-overlapping 1 kHz bands.
 
     Physical Basis:
         Sum squared FFT magnitudes over both channels, preserving stereo energy.
@@ -132,6 +132,57 @@ def band_change(
     if not valid.any():
         raise ValueError("No shared active frequency bands")
     return edges[:-1][valid] / 1000 + 0.5, 10 * np.log10(new[valid] / ref[valid])
+
+
+def plot_trios(trios: list[list[Path]], path: Path) -> None:
+    """Compare both corrections against the same level-matched Contrast render."""
+    if not trios or any(len(group) != 3 for group in trios):
+        raise ValueError("Supply aligned Contrast, Focus and Symmetric WAVs")
+    fig, axes = plt.subplots(
+        len(trios),
+        2,
+        figsize=(12, 3.15 * len(trios) + 0.45),
+        sharey="col",
+        squeeze=False,
+        width_ratios=(2.5, 1),
+        layout="constrained",
+    )
+    for (source, classic, even), row in zip(trios, axes, strict=True):
+        a, rate = sf.read(source, always_2d=True)
+        for target, name, offset in (
+            (classic, "Focus", -0.2),
+            (even, "Symmetric", 0.2),
+        ):
+            b, other = sf.read(target, always_2d=True)
+            if rate != other:
+                raise ValueError("Different sampling rates")
+            x, db = band_change(a, b, rate)
+            for ax, lo, hi in zip(row, (10, 20), (20, 24), strict=True):
+                use = (x > lo) & (x < hi)
+                ax.bar(
+                    x[use] + offset, db[use], width=0.37, color=COLORS[name], label=name
+                )
+        for ax, lo, hi in zip(row, (10, 20), (20, 24), strict=True):
+            ax.axhline(0, color="#333", lw=0.8)
+            ax.grid(axis="y", alpha=0.2)
+            ax.set(
+                xlim=(lo, hi),
+                xticks=np.arange(lo, hi + 1),
+                ylabel="Change vs Contrast (dB)",
+            )
+            if hi > rate / 4000:
+                ax.axvspan(int(rate / 4000), hi, color="#eee", zorder=-1)
+        row[0].set_title(
+            f"{rate / 1000:g} kHz output    /    10–20 kHz", loc="left", weight="bold"
+        )
+        row[1].set_title("Above 20 kHz   /   separate scale", loc="left", weight="bold")
+    for ax in axes[-1]:
+        ax.set_xlabel("Frequency (kHz)")
+    fig.legend(
+        *axes[0, 0].get_legend_handles_labels(), loc="outside upper center", ncol=2
+    )
+    fig.savefig(path, dpi=140)
+    plt.close(fig)
 
 
 def plot_pairs(pairs: list[list[Path]], path: Path) -> None:
@@ -191,12 +242,21 @@ def main() -> None:
     parser.add_argument(
         "--pair", nargs=2, action="append", type=Path, metavar=("CONTRAST", "FOCUS")
     )
+    parser.add_argument(
+        "--trio",
+        nargs=3,
+        action="append",
+        type=Path,
+        metavar=("CONTRAST", "FOCUS", "SYMMETRIC"),
+    )
     args = parser.parse_args()
     try:
         args.output.mkdir(parents=True, exist_ok=True)
         responses = {rate: impulse(rate) for rate in r.RATES.values()}
         plot_clicks(args.output / "peak_focus.png", responses)
         plot_clicks(args.output / "peak_symmetric.png", responses, symmetric=True)
+        if args.trio:
+            plot_trios(args.trio, args.output / "peak_symmetric_bands.png")
         if args.pair:
             plot_pairs(args.pair, args.output / "peak_focus_bands.png")
     except (OSError, sf.LibsndfileError) as exc:

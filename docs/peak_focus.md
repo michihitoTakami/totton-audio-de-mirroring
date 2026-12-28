@@ -35,7 +35,13 @@ OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 uv run --frozen python -m scripts.devel
 - 補正帯域を10 kHz超から入力ナイキスト未満に広げ、単独イベントの中心で最大10%の振幅低下を許す。両側の最初の谷と0.2 ms以内のエネルギーを同じ重みで評価する。
 - ピーク前後の競合ピークと実効値を調べ、両側で振動を減らせる量に補正を制限する。どちらかで逆効果になると予測すれば、そのイベントは補正しない。複数イベントの重なりやフレーム間の変動による影響は残り得る。
 
-以降のFocusの数値とハイハットの帯域別比較図は、従来のピーク保持優先モードについて示す。
+### 同じハイハット音源での比較
+
+![Contrastを基準にしたFocusと対称補正の帯域別比較](images/peak_symmetric_bands.png)
+
+緑はFocus、赤紫は対称補正。下記の試聴用ハイハットの同一のContrast出力を0 dBとし、各補正後の出力とのレベル差を1 kHz幅で集計した。左右で縦軸が異なる。対称補正による10〜20 kHzの変化は最大でも絶対値で0.0045 dB未満だった。96 kHz出力の21〜22 kHzでは約0.57 dB増加したが、元の帯域エネルギーは全体比で約−72 dBだった。楽曲全体の帯域平均と単発クリックの時間応答は別の指標である。
+
+以降は従来のピーク保持優先モードについて示す。
 
 ## Focusの選択理由
 
@@ -80,4 +86,13 @@ OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 uv run --frozen python -m scripts.devel
   --output /tmp/peak-comparison \
   --pair 44k1-contrast.wav 44k1-focus.wav \
   --pair 48k-contrast.wav 48k-focus.wav
+```
+
+両方式を横に並べる場合は、同じ位置と長さで音量をそろえた3ファイルを入力する。各組の順序はContrast、Focus、対称補正。
+
+```bash
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 uv run --frozen python -m scripts.development.plot_peak_focus \
+  --output /tmp/peak-comparison \
+  --trio 44k1-contrast.wav 44k1-focus.wav 44k1-symmetric.wav \
+  --trio 48k-contrast.wav 48k-focus.wav 48k-symmetric.wav
 ```
