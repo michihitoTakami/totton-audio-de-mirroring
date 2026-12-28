@@ -19,6 +19,7 @@ COLORS = {
     "Contrast": "#d55a08",
     "Neural residual": "#7560ba",
     "Focus": "#00846b",
+    "Symmetric": "#ac2358",
 }
 
 
@@ -43,6 +44,7 @@ def impulse(rate: int) -> dict[str, np.ndarray]:
         "Contrast": base,
         "Neural residual": base + nn.residual(x, net, rate, focus.LOW),
         "Focus": base + focus.correction(x, base, rate),
+        "Symmetric": base + focus.correction(x, base, rate, symmetric=True),
     }
     taps = r.load_stage_taps(r.ROOT / "cpp/configs")
     return {
@@ -51,37 +53,46 @@ def impulse(rate: int) -> dict[str, np.ndarray]:
     }
 
 
-def plot_clicks(path: Path) -> None:
-    """Show the full lobe, its preceding trough and the tip on common scales."""
+def plot_clicks(
+    path: Path, responses: dict[int, dict[str, np.ndarray]], *, symmetric: bool = False
+) -> None:
+    """Compare both sides at equal scale or zoom in on the peak tip."""
     fig, axes = plt.subplots(2, 3, figsize=(14, 6.6), layout="constrained")
+    domains = [(-110, 110), (-64, -22), (-6, 6)]
+    limits = [(-0.24, 1.04), (-0.22, 0.15), (0.72, 1.02)]
+    titles = ["Stage 2 output", "Before the peak", "Peak height"]
+    if symmetric:
+        domains = [(-140, 140), (-145, -22), (22, 145)]
+        limits = [(-0.24, 1.04), (-0.225, 0.17), (-0.225, 0.17)]
+        titles = ["Stage 2 output", "Before the peak", "After the peak"]
     for row, rate in enumerate(r.RATES.values()):
         t = np.arange(-160, 161) * 1e6 / (rate * 16)
-        for name, y in impulse(rate).items():
+        for name, y in responses[rate].items():
+            if name == ("Neural residual" if symmetric else "Symmetric"):
+                continue
             for ax in axes[row]:
                 ax.plot(
                     t,
                     y,
                     color=COLORS[name],
                     label=name,
-                    lw=2.3 if name == "Focus" else 1.6,
+                    lw=2.3 if name == ("Symmetric" if symmetric else "Focus") else 1.6,
                     ls="--"
                     if name in ("Polyphase", "Bessel", "Neural residual")
                     else "-",
                 )
-        for ax, domain, limits in zip(
+        for ax, domain, ylim in zip(
             axes[row],
-            [(-110, 110), (-64, -22), (-6, 6)],
-            [(-0.24, 1.04), (-0.22, 0.15), (0.72, 1.02)],
+            domains,
+            limits,
             strict=True,
         ):
-            ax.set(xlim=domain, ylim=limits, xlabel="Time from input peak (µs)")
+            ax.set(xlim=domain, ylim=ylim, xlabel="Time from input peak (µs)")
             ax.grid(alpha=0.2)
         axes[row, 0].set_ylabel(
             f"{rate / 1000:g} kHz   /   Amplitude relative to input"
         )
-    for ax, title in zip(
-        axes[0], ["Stage 2 output", "Before the peak", "Peak height"], strict=True
-    ):
+    for ax, title in zip(axes[0], titles, strict=True):
         ax.set_title(title, loc="left", weight="bold")
     fig.legend(
         *axes[0, 0].get_legend_handles_labels(), loc="outside upper center", ncol=5
@@ -183,7 +194,9 @@ def main() -> None:
     args = parser.parse_args()
     try:
         args.output.mkdir(parents=True, exist_ok=True)
-        plot_clicks(args.output / "peak_focus.png")
+        responses = {rate: impulse(rate) for rate in r.RATES.values()}
+        plot_clicks(args.output / "peak_focus.png", responses)
+        plot_clicks(args.output / "peak_symmetric.png", responses, symmetric=True)
         if args.pair:
             plot_pairs(args.pair, args.output / "peak_focus_bands.png")
     except (OSError, sf.LibsndfileError) as exc:

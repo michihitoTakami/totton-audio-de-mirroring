@@ -30,5 +30,5 @@ def test_plot(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         sys, "argv", ["plot", "--output", str(tmp_path), "--pair", str(path), str(path)]
     )
     plots.main()
-    for name in ("peak_focus", "peak_focus_bands"):
+    for name in ("peak_focus", "peak_focus_bands", "peak_symmetric"):
         assert (tmp_path / f"{name}.png").read_bytes().startswith(b"\x89PNG")

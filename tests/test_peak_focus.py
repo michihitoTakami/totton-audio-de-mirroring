@@ -76,3 +76,31 @@ def test_cli(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     np.testing.assert_allclose(a, sf.read(other)[0], atol=1e-7)
     np.testing.assert_array_equal(a[:, 0], a[:, 1])
     assert a[4096, 0] < y[4096]
+
+
+@pytest.mark.parametrize("rate", [44100, 48000])
+def test_symmetric(rate: int) -> None:
+    """Verify two-sided suppression with no shift or out-of-band residual."""
+    x = np.zeros(rate)
+    x[rate // 2] = 1.0
+    y = pf.r.render(pf.load_model(rate), x, rate)["contrast"]
+    d = pf.correction(x, y, rate, symmetric=True)
+    np.testing.assert_allclose(d[1:], d[:0:-1], atol=1e-12)
+    freq = np.fft.rfftfreq(len(d), 1 / (2 * rate))
+    assert max(abs(np.fft.rfft(d))[(freq <= 10000) | (freq >= rate / 2)]) < 1e-12
+    taps = pf.r.load_stage_taps(pf.r.ROOT / "cpp/configs")
+    ref = pf.r.final_audio(y, taps)
+    out = pf.r.final_audio(y + d, taps)
+    assert out.argmax() == ref.argmax() == 8 * rate
+    assert 0.90 - 1e-6 <= max(out) / max(ref) <= 1.0
+    for side in (-1, 1):
+        offset = side * np.arange(-8 * rate, 8 * rate)
+        near = (offset > 16) & (offset <= 0.0002 * 16 * rate)
+        assert abs(min(out[near])) < 0.65 * abs(min(ref[near]))
+        assert np.sum(out[near] ** 2) < 0.60 * np.sum(ref[near] ** 2)
+        far = offset >= 0.0005 * 16 * rate
+        assert np.linalg.norm(out[far]) <= np.linalg.norm(ref[far])
+    # A proposed correction that would reinforce the opposite lobe must be vetoed.
+    one_sided = y.copy()
+    one_sided[rate + 1 :] = -y[rate + 1 :]
+    assert not pf.correction(x, one_sided, rate, symmetric=True).any()
