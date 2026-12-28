@@ -1,0 +1,255 @@
+"""Offline peak correction for an aligned contrast Stage 1 render.
+
+Run with python -m scripts.development.peak_focus source.wav out.wav [--contrast contrast_2x.wav].
+"""
+
+from __future__ import annotations
+
+import argparse
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+import torch
+from scipy.ndimage import maximum_filter1d
+from scipy.optimize import minimize
+from scripts.development import routing179 as r
+from scripts.development.peak_residual import band
+
+LOW = 12000
+RADIUS = 29
+
+
+def energy_bound(
+    matrix: np.ndarray, signal: np.ndarray, ratio: float
+) -> dict[str, object]:
+    """Constrain energy relative to the uncorrected impulse in one time region.
+
+    Physical Basis:
+        A quadratic bound prevents moving pre-echo energy into a later tail.
+    """
+    power = float(signal @ signal)
+    if not power > 0 or not 0 < ratio <= 1:
+        raise ValueError("Invalid reference energy or bound")
+    h = matrix.T @ matrix / power
+    v = signal @ matrix / power
+    return {
+        "type": "ineq",
+        "fun": lambda x: ratio - 1 - x @ h @ x - 2 * v @ x,
+        "jac": lambda x: -2 * (h @ x + v),
+    }
+
+
+def design(reference: np.ndarray, rate: int, low: int = LOW) -> np.ndarray:
+    """Find 59 coefficients using the actual Stage 2 interpolation cascade.
+
+    Physical Basis:
+        Weight the first negative lobe and preceding 0.2 ms most strongly,
+        while bounding the peak, following lobe and both tails independently.
+    """
+    if reference.shape != (1024,) or not np.isfinite(reference).all():
+        raise ValueError("Expected a centered 1024-sample impulse response")
+    h = np.fft.fftshift(np.fft.irfft(band(1024, rate, low)))
+    taps = r.load_stage_taps(r.ROOT / "cpp/configs")
+    a = r.final_audio(reference, taps)
+    b = np.stack(
+        [r.final_audio(np.roll(h, i), taps) for i in range(-RADIUS, RADIUS + 1)], 1
+    )
+    t = np.arange(-4096, 4096)
+    tail = abs(t) > int(rate * 16 * 0.0002)
+    far = abs(t) >= int(rate * 16 * 0.0005)
+    post = (t > 16) & ~tail
+    w = np.select([(t < -16) & ~tail, post], [1.0, 0.35], default=0.0)
+    w += 0.75 * ((t <= -21) & (t >= -29))
+    hess = b.T @ ((w + tail * 15 + far * 10000 + 0.06)[:, None] * b) + 0.0001 * np.eye(
+        b.shape[1]
+    )
+    z = b.T @ (w * a)
+    constraints = [energy_bound(b[post], a[post], 0.97)]
+    for side in (t < 0, t > 0):
+        for window, limit in ((tail, 0.96), (far, 0.9)):
+            region = side & window
+            constraints.append(energy_bound(b[region], a[region], limit))
+    k = np.vstack([b[t == 0], -b[t == 0], b[post][:20]])
+    c = np.r_[0.008, 0.001, a[post][:20] - min(a[post]) - 0.001]
+    constraints.append({"type": "ineq", "fun": lambda x: k @ x + c, "jac": lambda _: k})
+    sol = minimize(
+        lambda x: x @ hess @ x + 2 * z @ x,
+        np.zeros(b.shape[1]),
+        jac=lambda x: 2 * (hess @ x + z),
+        method="SLSQP",
+        constraints=constraints,
+        options={"maxiter": 500, "ftol": 1e-10},
+    )
+    if not sol.success or not np.isfinite(sol.x).all():
+        raise RuntimeError(f"Peak calibration failed: {sol.message}")
+    return sol.x
+
+
+@lru_cache(maxsize=2)
+def load_model(rate: int) -> r.CAPB:
+    """Load the frozen contrast backbone for short offline renders."""
+    if rate not in r.RATES.values():
+        raise ValueError("Expected 44100 or 48000 Hz")
+    family = next(f for f, s in r.RATES.items() if s == rate)
+    path = r.ROOT / r.run17_path(family)
+    try:
+        return r.capb_from_checkpoint(
+            torch.load(path, map_location="cpu", weights_only=True)
+        ).eval()
+    except OSError as exc:
+        raise RuntimeError(f"Cannot read run17 checkpoint {path}") from exc
+
+
+@lru_cache(maxsize=2)
+def calibration(rate: int) -> np.ndarray:
+    """Calibrate once per input rate on the frozen run17 contrast render.
+
+    Physical Basis:
+        An isolated impulse measures the phase-aligned transient response.
+    """
+    model = load_model(rate)
+    x = np.zeros(rate)
+    x[rate // 2] = 1
+    y = r.render(model, x, rate)["contrast"]
+    coeff = design(y[rate - 512 : rate + 512], rate)
+    coeff.setflags(write=False)
+    return coeff
+
+
+def events(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Return isolated peaks and signed gains, tapering in busy sections.
+
+    Physical Basis:
+        Nearby competing peaks and a high background make attribution of
+        sidelobes unreliable. Avoid correcting extended or ambiguous attacks.
+    """
+    if x.ndim != 1 or not np.isfinite(x).all():
+        raise ValueError("Expected finite mono audio")
+    a = abs(x)
+    local = maximum_filter1d(a, 9, mode="nearest")
+    before = np.roll(local, 5) / np.maximum(a, 1e-20)
+    after = np.roll(local, -5) / np.maximum(a, 1e-20)
+    ids = np.flatnonzero((a > 1e-12) & (before < 0.91) & (after < 1))
+    ids = ids[(ids >= 64) & (ids < len(x) - 64)]
+    context = x[ids[:, None] + np.arange(-24, 0)] / a[ids, None]
+    rms = np.sqrt(np.mean(context**2, axis=1))
+    gain = (1 - r.ramp(before[ids], 0.22, 0.91)) * (1 - r.ramp(rms, 0.065, 0.42))
+    gain *= 1 - r.ramp(after[ids], 0.45, 1.0)
+    return ids[gain > 0], (gain * x[ids])[gain > 0]
+
+
+@lru_cache(maxsize=2)
+def preview(rate: int) -> tuple[np.ndarray, np.ndarray, float]:
+    """Build a small Stage 2 preview and its response to one correction.
+
+    Physical Basis:
+        The first negative trough falls between samples at 2x. Preview the
+        final grid using the finite support of all three interpolation stages.
+    """
+    coef = calibration(rate)
+    ref = np.pad(coef, (512 - RADIUS, 511 - RADIUS))
+    d = np.fft.irfft(np.fft.rfft(ref) * band(1024, rate, LOW))
+    taps = r.load_stage_taps(r.ROOT / "cpp/configs")
+    offsets = np.arange(-int(0.0002 * 16 * rate), -16)
+    matrix = np.stack(
+        [r.final_audio(row, taps)[128 * 8 + offsets] for row in np.eye(257)], axis=0
+    )
+    template = r.final_audio(d, taps)[4096 + offsets]
+    matrix.setflags(write=False)
+    template.setflags(write=False)
+    return matrix, template, float(d[512])
+
+
+def bounded_gain(
+    y: np.ndarray, ids: np.ndarray, gain: np.ndarray, rate: int
+) -> np.ndarray:
+    """Reduce correction strength when its shape does not match the pre-lobe.
+
+    Physical Basis:
+        Only the component of a residual opposing the existing oscillation
+        reduces energy. Bound the gain by the non-increasing quadratic root.
+    """
+    matrix, template, center = preview(rate)
+    length = np.linalg.norm(template)
+    blocks = []
+    for start in range(0, len(ids), 2048):
+        sub = slice(start, start + 2048)
+        front = y[2 * ids[sub, None] + np.arange(-128, 129)] @ matrix
+        projection = -(front @ template) * np.sign(gain[sub])
+        agreement = projection / np.maximum(
+            np.linalg.norm(front, axis=1) * length, 1e-20
+        )
+        maximum = np.maximum(0, 1.6 * projection / length**2)
+        proposed = abs(gain[sub]) * r.ramp(agreement, 0.07, 0.26)
+        blocks.append(np.minimum(maximum, proposed))
+    headroom = 0.0096 * np.maximum(0, y[2 * ids] * np.sign(gain)) / abs(center)
+    return np.sign(gain) * np.minimum(np.concatenate(blocks), headroom)
+
+
+def correction(x: np.ndarray, y: np.ndarray, rate: int) -> np.ndarray:
+    """Compute the residual for a complete aligned mono file.
+
+    Physical Basis:
+        Bound each event using measured pre-lobe energy and peak headroom.
+        Apply the spectral taper last to suppress out-of-band modulation.
+    """
+    if (
+        rate not in r.RATES.values()
+        or x.ndim != 1
+        or not x.size
+        or y.shape != (2 * x.size,)
+        or not np.isfinite(y).all()
+    ):
+        raise ValueError("Expected aligned finite 2x audio and a supported rate")
+    ids, gain = events(x)
+    if not ids.size:
+        return np.zeros_like(y, dtype=float)
+    coef = calibration(rate)
+    gain = bounded_gain(y, ids, gain, rate)
+    if not gain.any():
+        return np.zeros_like(y, dtype=float)
+    raw = np.zeros_like(y, dtype=float)
+    np.add.at(
+        raw, 2 * ids[:, None] + np.arange(-RADIUS, RADIUS + 1), gain[:, None] * coef
+    )
+    return np.fft.irfft(np.fft.rfft(raw) * band(len(y), rate, LOW))
+
+
+def main() -> None:
+    """Write a new 2x float WAV without overwriting input files."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--contrast",
+        type=Path,
+        help="Aligned 2x waveform, otherwise render run17 contrast locally",
+    )
+    for name in ("source", "output"):
+        parser.add_argument(name, type=Path)
+    args = parser.parse_args()
+    try:
+        x, s = sf.read(args.source, always_2d=True)
+        if not len(x) or not np.isfinite(x).all():
+            raise ValueError("Expected finite nonempty source")
+        if args.contrast is None:
+            model = load_model(s)
+            y = np.stack([r.render(model, a, s)["contrast"] for a in x.T], axis=1)
+            t = 2 * s
+        else:
+            y, t = sf.read(args.contrast, always_2d=True)
+        if t != 2 * s or y.shape != (len(x) * 2, x.shape[1]) or not len(x):
+            raise ValueError("Duration, channels and 2x sample rate must match")
+        out = y + np.stack(
+            [correction(a, b, s) for a, b in zip(x.T, y.T, strict=True)], 1
+        )
+        with args.output.open("xb") as f:
+            sf.write(f, out, t, format="WAV", subtype="FLOAT")
+    except (OSError, sf.LibsndfileError) as exc:
+        raise RuntimeError(
+            f"Check input WAV paths and new output path {args.output}: {exc}"
+        ) from exc
+
+
+if __name__ == "__main__":
+    main()
