@@ -586,6 +586,7 @@ def _save_checkpoint(
             "controller_feature_mode": model.controller_feature_mode,
             "routing_prior": model.routing_prior.to_dict(),
             "transient_dwell": model.transient_dwell.to_dict(),
+            "smear_routing": model.smear_routing.to_dict(),
             "expected_input_rate": data_config.source_sample_rate,
             "target_sample_rate": data_config.target_sample_rate,
             "training_config": {

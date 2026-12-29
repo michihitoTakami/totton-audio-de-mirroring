@@ -16,6 +16,10 @@ from totton_audio_de_mirroring.models.proto_bank import (
     prototype_specs_for_target_rate,
     supported_prototype_profiles,
 )
+from totton_audio_de_mirroring.models.smear_routing import (
+    SmearRoutingConfig,
+    apply_smear_routing,
+)
 from totton_audio_de_mirroring.models.transient_dwell import (
     TransientDwellConfig,
     apply_transient_dwell,
@@ -26,9 +30,11 @@ __all__ = [
     "CAPBController",
     "RELEASE_PROTOTYPE_PROFILE",
     "RoutingPriorConfig",
+    "SmearRoutingConfig",
     "TWO_PROTOTYPE_PROFILE",
     "TransientDwellConfig",
     "PrototypeBank",
+    "apply_smear_routing",
     "apply_transient_dwell",
     "build_prototype_bank",
     "build_prototype_bank_for_profile",

@@ -27,6 +27,10 @@ from totton_audio_de_mirroring.models.proto_bank import (
     build_prototype_bank,
     build_prototype_bank_for_profile,
 )
+from totton_audio_de_mirroring.models.smear_routing import (
+    SmearRoutingConfig,
+    apply_smear_routing,
+)
 from totton_audio_de_mirroring.models.transient_dwell import (
     TransientDwellConfig,
     apply_transient_dwell,
@@ -249,6 +253,8 @@ class CAPB(nn.Module):
         routing_prior: Physics routing prior constants.
         transient_dwell: Post-softmax transient dwell projection constants;
             disabled when omitted (legacy behaviour).
+        smear_routing: Sample-rate smear routing constants applied to the
+            interpolated weights; disabled when omitted (legacy behaviour).
 
     Physical Basis:
         With convex weights over gain-matched linear-phase kernels, the
@@ -267,6 +273,7 @@ class CAPB(nn.Module):
         controller_feature_mode: str = "waveform",
         routing_prior: RoutingPriorConfig | None = None,
         transient_dwell: TransientDwellConfig | None = None,
+        smear_routing: SmearRoutingConfig | None = None,
     ) -> None:
         super().__init__()
         if bank is None:
@@ -294,6 +301,8 @@ class CAPB(nn.Module):
         self.controller_feature_mode = controller_feature_mode
         self.routing_prior = routing_prior or RoutingPriorConfig()
         self.transient_dwell = transient_dwell or TransientDwellConfig()
+        self.smear_routing = smear_routing or SmearRoutingConfig()
+        self.target_sample_rate = int(bank.sample_rate)
 
         if init_weights is None:
             init_weights = initial_weights_for_prototypes(bank.names)
@@ -333,11 +342,8 @@ class CAPB(nn.Module):
 
         prototype_outputs = self._prototype_outputs(source)
         weights = self.controller_weights(source)
-        weights_up = F.interpolate(
-            weights,
-            size=prototype_outputs.shape[-1],
-            mode="linear",
-            align_corners=False,
+        weights_up = self._blend_weights_from_frames(
+            weights, source, prototype_outputs.shape[-1]
         )
         output = (weights_up.to(dtype=prototype_outputs.dtype) * prototype_outputs).sum(
             dim=1
@@ -378,6 +384,47 @@ class CAPB(nn.Module):
             self.prototype_names,
             self.control_stride,
             self.transient_dwell,
+        )
+
+    def blend_weights(self, source: torch.Tensor) -> torch.Tensor:
+        """Return the per-output-sample weights the blend actually uses.
+
+        Args:
+            source: Input waveform (batch, time) at the source rate.
+
+        Returns:
+            Convex weights with shape (batch, prototypes, time * ratio).
+
+        Raises:
+            ValueError: If the input is not a non-empty batched waveform.
+
+        Physical Basis:
+            Frame weights are interpolated linearly to the output rate and
+            then pass the sample-rate smear routing. Reports must read this
+            path, because the frame weights alone no longer describe which
+            prototype renders the region around an edge.
+        """
+        weights = self.controller_weights(source)
+        return self._blend_weights_from_frames(
+            weights, source, source.shape[-1] * self.upsample_ratio
+        )
+
+    def _blend_weights_from_frames(
+        self, weights: torch.Tensor, source: torch.Tensor, size: int
+    ) -> torch.Tensor:
+        weights_up = F.interpolate(
+            weights, size=size, mode="linear", align_corners=False
+        )
+        if not self.smear_routing.enabled:
+            return weights_up
+        controller_source = source.to(dtype=weights.dtype)
+        peak = controller_source.abs().amax(dim=-1, keepdim=True).clamp_min(1e-6)
+        return apply_smear_routing(
+            weights_up,
+            controller_source / peak,
+            self.prototype_names,
+            self.target_sample_rate,
+            self.smear_routing,
         )
 
     def focused_gentle_fraction_frames(
@@ -728,6 +775,7 @@ def capb_from_checkpoint(checkpoint: dict[str, Any]) -> CAPB:
         transient_dwell=TransientDwellConfig.from_mapping(
             checkpoint.get("transient_dwell")
         ),
+        smear_routing=SmearRoutingConfig.from_mapping(checkpoint.get("smear_routing")),
     )
     model_state = checkpoint.get("model_state")
     if not isinstance(model_state, dict):
@@ -749,6 +797,7 @@ def capb_candidate_from_checkpoint(
     controller_feature_mode: str | None = None,
     routing_prior: RoutingPriorConfig | None = None,
     transient_dwell: TransientDwellConfig | None = None,
+    smear_routing: SmearRoutingConfig | None = None,
 ) -> CAPB:
     """Pair an existing controller with an experimental prototype profile.
 
@@ -763,6 +812,8 @@ def capb_candidate_from_checkpoint(
         routing_prior: Optional routing-prior override. When omitted, preserve
             checkpoint metadata (legacy checkpoints use the middle-only policy).
         transient_dwell: Optional transient dwell override. When omitted,
+            preserve checkpoint metadata (legacy checkpoints are disabled).
+        smear_routing: Optional smear routing override. When omitted,
             preserve checkpoint metadata (legacy checkpoints are disabled).
 
     Returns:
@@ -808,6 +859,11 @@ def capb_candidate_from_checkpoint(
             TransientDwellConfig.from_mapping(checkpoint.get("transient_dwell"))
             if transient_dwell is None
             else transient_dwell
+        ),
+        smear_routing=(
+            SmearRoutingConfig.from_mapping(checkpoint.get("smear_routing"))
+            if smear_routing is None
+            else smear_routing
         ),
     )
     model_state = checkpoint.get("model_state")
