@@ -96,3 +96,25 @@ OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 uv run --frozen python -m scripts.devel
   --trio 44k1-contrast.wav 44k1-focus.wav 44k1-symmetric.wav \
   --trio 48k-contrast.wav 48k-focus.wav 48k-symmetric.wav
 ```
+
+## Decay（オフライン実験）
+
+```bash
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 uv run --frozen python -m scripts.development.peak_focus --decay input.wav decay.wav
+```
+
+`--contrast aligned.wav` で時間整合済みの2倍レート音声も指定できる。
+`--ringing-first` とは排他。校正にはどちらの場合も run17 が必要。
+ファイル全体で補正成分を10 kHz超、入力ナイキスト未満に制限する。
+
+孤立インパルスの前後で、基準応答のゼロ交差から9個の振動区間を決める。
+各区間の振幅を直前の区間の基準極値位置での補正後振幅の93.5%以下に制約する。
+さらに200 µs以遠と500 µs以遠のエネルギーに上限を設ける。
+対称な補正を使い、実入力ではピークの前後で許容できる小さい方の補正量を使う。
+
+44.1 kHzでは直近の谷がSymmetricより深くなる一方、約100 µsでの再増大が解消する。
+任意の音源で単調減衰を保証するものではない。48 kHzのピンクノイズ重畳試験では
+補正前より直前のエネルギーが5.84%増える例があった。既定動作は変更しない。
+
+![44.1 kHzの比較](images/peak_decay_44k1.png)
+![48 kHzの比較](images/peak_decay_48k.png)
