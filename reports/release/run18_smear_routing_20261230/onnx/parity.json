@@ -1,0 +1,28 @@
+{
+  "44k1": {
+    "verify_lengths": [
+      4096,
+      22050,
+      48000
+    ],
+    "max_abs_error": 1.0132789611816406e-06,
+    "controller_max_abs_error": 1.1920928955078125e-07,
+    "tolerance": 0.0001,
+    "sha256": "dc87aae347ae128f22e9c5204f3968cca71a5c6b731f7f67a41dda6329516aed",
+    "controller_sha256": "cb10600081161eef768cf57068defe336d720f05020c5c4528ebb840c2e16ad0",
+    "controller_weight_layout": "batch,prototype,output_sample"
+  },
+  "48k": {
+    "verify_lengths": [
+      4096,
+      22050,
+      48000
+    ],
+    "max_abs_error": 1.1324882507324219e-06,
+    "controller_max_abs_error": 5.960464477539063e-08,
+    "tolerance": 0.0001,
+    "sha256": "d0cd72475ed4048181f060f4d894d6f34dce5b4cb69ada4ccc6757d54f56d8f3",
+    "controller_sha256": "fd1d2b82c1e67c32aef313a91872896ee47859d9e5d6d1ddd7b4152ad2dad093",
+    "controller_weight_layout": "batch,prototype,output_sample"
+  }
+}

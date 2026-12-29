@@ -1,0 +1,70 @@
+{
+  "all_passed": true,
+  "distortion_tolerance_db": 1.0,
+  "transient_position_tolerance": 0.02,
+  "focused_gentle_fraction_gap": 0.0,
+  "checks": [
+    {
+      "check_id": "44k1_frozen_gates",
+      "passed": true
+    },
+    {
+      "check_id": "48k_frozen_gates",
+      "passed": true
+    },
+    {
+      "check_id": "48k_thd_1khz_20khz_db",
+      "value": -133.05325965000668,
+      "threshold": -132.05325965000668,
+      "passed": true
+    },
+    {
+      "check_id": "48k_smpte_imd_db",
+      "value": -137.89179877922496,
+      "threshold": -136.39215519194946,
+      "passed": true
+    },
+    {
+      "check_id": "48k_ccif_imd_db",
+      "value": -140.9999168921838,
+      "threshold": -139.9999168921838,
+      "passed": true
+    },
+    {
+      "check_id": "48k_added_am_sideband_db",
+      "value": -157.01658299172888,
+      "threshold": -156.01658299172888,
+      "passed": true
+    },
+    {
+      "check_id": "48k_normalized_local_energy",
+      "value": 0.15092852339755833,
+      "threshold": 0.19892183372170244,
+      "passed": true
+    },
+    {
+      "check_id": "48k_normalized_peak",
+      "value": 0.149883192995037,
+      "threshold": 0.19807937135935894,
+      "passed": true
+    },
+    {
+      "check_id": "48k_pre_echo_mean_square",
+      "value": 1.1632913667462694e-10,
+      "threshold": 1.986396224938355e-09,
+      "passed": true
+    },
+    {
+      "check_id": "44k1_impulse_train_gain_error_db",
+      "value": 0.3444998413679001,
+      "threshold": 0.5,
+      "passed": true
+    },
+    {
+      "check_id": "48k_impulse_train_gain_error_db",
+      "value": 0.39391944908133,
+      "threshold": 0.5,
+      "passed": true
+    }
+  ]
+}

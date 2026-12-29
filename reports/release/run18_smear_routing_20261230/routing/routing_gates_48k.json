@@ -1,0 +1,206 @@
+{
+  "all_passed": false,
+  "routing_prior": {
+    "focused_gentle_fraction": 0.3,
+    "level_change_threshold": 0.3
+  },
+  "stationary_sharp_min": 0.995,
+  "transient_gentle_min": 0.9,
+  "samples_per_type": 16,
+  "rows": [
+    {
+      "gate_id": "R1_stationary_sharp",
+      "passed": true,
+      "worst_tier": "held_out",
+      "worst_signal_type": "band_limited_noise",
+      "value": 0.9998857018020418,
+      "threshold": 0.995
+    },
+    {
+      "gate_id": "R2_pre_echo_protective",
+      "passed": false,
+      "worst_tier": "held_out",
+      "worst_signal_type": "clustered_impacts",
+      "value": 0.0,
+      "threshold": 0.9
+    },
+    {
+      "gate_id": "R3_post_echo_protective",
+      "passed": false,
+      "worst_tier": "canonical",
+      "worst_signal_type": "damped_string",
+      "value": 0.0,
+      "threshold": 0.9
+    },
+    {
+      "gate_id": "R4_abrupt_edge_protective",
+      "passed": false,
+      "worst_tier": "canonical",
+      "worst_signal_type": "square_wave",
+      "value": 0.0,
+      "threshold": 0.9
+    }
+  ],
+  "blocks": {
+    "canonical": {
+      "flowing_noise": {
+        "safe_active": 0.9999999314546585,
+        "pre_echo": NaN,
+        "post_echo": NaN,
+        "edge": NaN
+      },
+      "multitone": {
+        "safe_active": 0.9999999781449636,
+        "pre_echo": NaN,
+        "post_echo": NaN,
+        "edge": NaN
+      },
+      "pink_noise": {
+        "safe_active": 0.9999999357594385,
+        "pre_echo": NaN,
+        "post_echo": NaN,
+        "edge": NaN
+      },
+      "band_limited_noise": {
+        "safe_active": 0.9999397996399138,
+        "pre_echo": NaN,
+        "post_echo": NaN,
+        "edge": NaN
+      },
+      "near_nyquist_noise": {
+        "safe_active": 0.9999999867545234,
+        "pre_echo": NaN,
+        "post_echo": NaN,
+        "edge": NaN
+      },
+      "damped_string": {
+        "safe_active": 0.6896016303099117,
+        "pre_echo": 0.932946689426899,
+        "post_echo": 0.0,
+        "edge": 0.21016940250992774
+      },
+      "isolated_click": {
+        "safe_active": NaN,
+        "pre_echo": 0.9910428859293461,
+        "post_echo": 0.9994740262627602,
+        "edge": 0.5089675650006881
+      },
+      "tone_burst": {
+        "safe_active": 0.724548377096653,
+        "pre_echo": 0.45492862670619116,
+        "post_echo": 0.665396531422933,
+        "edge": 0.8040160587471644
+      },
+      "clustered_impacts": {
+        "safe_active": 0.7971495417878032,
+        "pre_echo": 0.9785772264003754,
+        "post_echo": 0.05376442952547317,
+        "edge": 0.49245082555062747
+      },
+      "square_wave": {
+        "safe_active": 0.999593031903108,
+        "pre_echo": NaN,
+        "post_echo": NaN,
+        "edge": 0.0
+      },
+      "step_plateau": {
+        "safe_active": 0.9908560408699897,
+        "pre_echo": NaN,
+        "post_echo": NaN,
+        "edge": 0.0
+      },
+      "string_riff": {
+        "safe_active": 0.33343269699738204,
+        "pre_echo": NaN,
+        "post_echo": NaN,
+        "edge": 0.037519494195779164
+      },
+      "impact_stream": {
+        "safe_active": 0.9255442186806571,
+        "pre_echo": NaN,
+        "post_echo": NaN,
+        "edge": 0.572209753372051
+      }
+    },
+    "held_out": {
+      "flowing_noise": {
+        "safe_active": 0.9999998870823118,
+        "pre_echo": NaN,
+        "post_echo": NaN,
+        "edge": NaN
+      },
+      "multitone": {
+        "safe_active": 0.9999823821915521,
+        "pre_echo": NaN,
+        "post_echo": NaN,
+        "edge": NaN
+      },
+      "pink_noise": {
+        "safe_active": 0.9999994069337845,
+        "pre_echo": NaN,
+        "post_echo": NaN,
+        "edge": NaN
+      },
+      "band_limited_noise": {
+        "safe_active": 0.9998857018020418,
+        "pre_echo": NaN,
+        "post_echo": NaN,
+        "edge": NaN
+      },
+      "near_nyquist_noise": {
+        "safe_active": 0.9999998367495007,
+        "pre_echo": NaN,
+        "post_echo": NaN,
+        "edge": NaN
+      },
+      "damped_string": {
+        "safe_active": 0.7949748337268829,
+        "pre_echo": 0.9261198751628399,
+        "post_echo": 0.0,
+        "edge": 0.18226446287754255
+      },
+      "isolated_click": {
+        "safe_active": NaN,
+        "pre_echo": 0.9903053157031536,
+        "post_echo": 0.9956443086266518,
+        "edge": 0.3114042138611829
+      },
+      "tone_burst": {
+        "safe_active": 0.7829737786575736,
+        "pre_echo": 0.28971006721258163,
+        "post_echo": 0.4233316381772359,
+        "edge": 0.6752245053684832
+      },
+      "clustered_impacts": {
+        "safe_active": 0.8447067752480507,
+        "pre_echo": 0.0,
+        "post_echo": 0.0,
+        "edge": 0.0
+      },
+      "square_wave": {
+        "safe_active": NaN,
+        "pre_echo": NaN,
+        "post_echo": NaN,
+        "edge": 0.0
+      },
+      "step_plateau": {
+        "safe_active": 0.9789175297540069,
+        "pre_echo": NaN,
+        "post_echo": NaN,
+        "edge": 0.0
+      },
+      "string_riff": {
+        "safe_active": 0.2366711359548693,
+        "pre_echo": NaN,
+        "post_echo": NaN,
+        "edge": 0.03329875237411923
+      },
+      "impact_stream": {
+        "safe_active": 0.9288060795515776,
+        "pre_echo": NaN,
+        "post_echo": NaN,
+        "edge": 0.4483375281240744
+      }
+    }
+  }
+}

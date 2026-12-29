@@ -1,0 +1,202 @@
+{
+  "definition": {
+    "events": "impulse / step band-limited by a linear-phase mastering low-pass (pass edge 20 or 21 kHz, 1 kHz transition) at 16x, sampled 5/16 and 13/16 sample off grid; worst case reported",
+    "zones_ms": {
+      "far_pre": [
+        -5,
+        -1
+      ],
+      "mid_pre": [
+        -1,
+        -0.3
+      ],
+      "near_pre": [
+        -0.3,
+        -0.1
+      ],
+      "near_post": [
+        0.1,
+        0.3
+      ],
+      "mid_post": [
+        0.3,
+        1
+      ],
+      "far_post": [
+        1,
+        5
+      ]
+    },
+    "level": "peak in zone relative to the event peak after Stage 1 + Stage 2 (16x output)",
+    "burst": "30 ms band-limited noise burst, pre-onset peak relative to burst RMS",
+    "materials": "band energy of the Stage 1 output relative to the sharp prototype alone"
+  },
+  "44k1": {
+    "run17": {
+      "impulse_far_pre_db": -49.22017128771813,
+      "impulse_mid_pre_db": -37.12056052616793,
+      "impulse_near_pre_db": -27.83830840036071,
+      "impulse_near_post_db": -28.055541633734475,
+      "impulse_mid_post_db": -38.21777968245476,
+      "impulse_far_post_db": -50.56768826612892,
+      "step_overshoot": 0.03807077979160445,
+      "burst_pre_1_5ms_db": -38.701132102110044,
+      "burst_pre_0p1_1ms_db": -20.63226305325425,
+      "materials": {
+        "hihat_shuffle_863823": {
+          "loss_10_16k_db": -1.1601873155173053,
+          "loss_16_20k_db": -2.7995640176505248,
+          "mean_w_sharp": 0.9135878086090088,
+          "mean_w_mid": 0.04400720074772835,
+          "mean_w_gentle": 0.04240499436855316
+        },
+        "hihat_among_us_863856": {
+          "loss_10_16k_db": -0.7467389292677922,
+          "loss_16_20k_db": -1.3382825181514022,
+          "mean_w_sharp": 0.9145129919052124,
+          "mean_w_mid": 0.03447940573096275,
+          "mean_w_gentle": 0.051007676869630814
+        },
+        "foley_drums_864855": {
+          "loss_10_16k_db": -0.2731151106097087,
+          "loss_16_20k_db": -1.2326373153974828,
+          "mean_w_sharp": 0.9405503869056702,
+          "mean_w_mid": 0.022961745038628578,
+          "mean_w_gentle": 0.03648785501718521
+        },
+        "pop_beat_684120": {
+          "loss_10_16k_db": -0.2447915516122734,
+          "loss_16_20k_db": -0.4370432975651184,
+          "mean_w_sharp": 0.9257692098617554,
+          "mean_w_mid": 0.0339813306927681,
+          "mean_w_gentle": 0.04024939984083176
+        }
+      }
+    },
+    "run18": {
+      "impulse_far_pre_db": -67.10579692475201,
+      "impulse_mid_pre_db": -37.98951975332439,
+      "impulse_near_pre_db": -28.562967549061824,
+      "impulse_near_post_db": -28.90757540904832,
+      "impulse_mid_post_db": -39.11924380548266,
+      "impulse_far_post_db": -74.2858007032748,
+      "step_overshoot": 0.03804873626858929,
+      "burst_pre_1_5ms_db": -72.21147635941693,
+      "burst_pre_0p1_1ms_db": -23.342855405671013,
+      "materials": {
+        "hihat_shuffle_863823": {
+          "loss_10_16k_db": -0.9041711790120672,
+          "loss_16_20k_db": -2.248828817708521,
+          "mean_w_sharp": 0.9119905233383179,
+          "mean_w_mid": 0.0682751014828682,
+          "mean_w_gentle": 0.01973443664610386
+        },
+        "hihat_among_us_863856": {
+          "loss_10_16k_db": -0.19032979699254327,
+          "loss_16_20k_db": -0.36734837587610514,
+          "mean_w_sharp": 0.9082131385803223,
+          "mean_w_mid": 0.0796012133359909,
+          "mean_w_gentle": 0.012185731902718544
+        },
+        "foley_drums_864855": {
+          "loss_10_16k_db": -0.21130275229859308,
+          "loss_16_20k_db": -0.8217458048535491,
+          "mean_w_sharp": 0.9256396889686584,
+          "mean_w_mid": 0.05301965773105621,
+          "mean_w_gentle": 0.021340634673833847
+        },
+        "pop_beat_684120": {
+          "loss_10_16k_db": -0.19120487876300274,
+          "loss_16_20k_db": -0.35486025238012786,
+          "mean_w_sharp": 0.9126646518707275,
+          "mean_w_mid": 0.06814176589250565,
+          "mean_w_gentle": 0.019193582236766815
+        }
+      }
+    }
+  },
+  "48k": {
+    "run17": {
+      "impulse_far_pre_db": -48.12544221974065,
+      "impulse_mid_pre_db": -35.749286927929596,
+      "impulse_near_pre_db": -26.29369224442168,
+      "impulse_near_post_db": -26.117732435845717,
+      "impulse_mid_post_db": -35.02886081455572,
+      "impulse_far_post_db": -48.613935308382636,
+      "step_overshoot": 0.034663545482093605,
+      "burst_pre_1_5ms_db": -49.1199372705301,
+      "burst_pre_0p1_1ms_db": -30.11080557671304,
+      "materials": {
+        "hihat_shuffle_863823": {
+          "loss_10_16k_db": -1.1970764190258905,
+          "loss_16_20k_db": -2.657276187451153,
+          "mean_w_sharp": 0.9150890111923218,
+          "mean_w_mid": 0.045211147516965866,
+          "mean_w_gentle": 0.03969987854361534
+        },
+        "hihat_among_us_863856": {
+          "loss_10_16k_db": -0.770977270747423,
+          "loss_16_20k_db": -1.1641177483010665,
+          "mean_w_sharp": 0.9140188694000244,
+          "mean_w_mid": 0.03839875012636185,
+          "mean_w_gentle": 0.047582414001226425
+        },
+        "foley_drums_864855": {
+          "loss_10_16k_db": -0.26532342116340146,
+          "loss_16_20k_db": -1.169335807970441,
+          "mean_w_sharp": 0.9445019960403442,
+          "mean_w_mid": 0.026533380150794983,
+          "mean_w_gentle": 0.028964633122086525
+        },
+        "pop_beat_684120": {
+          "loss_10_16k_db": -0.3648889151431547,
+          "loss_16_20k_db": -0.6935255992748779,
+          "mean_w_sharp": 0.9103735089302063,
+          "mean_w_mid": 0.04084040969610214,
+          "mean_w_gentle": 0.048786062747240067
+        }
+      }
+    },
+    "run18": {
+      "impulse_far_pre_db": -55.21034850496349,
+      "impulse_mid_pre_db": -40.14515019456753,
+      "impulse_near_pre_db": -30.44038453987016,
+      "impulse_near_post_db": -30.453278228482837,
+      "impulse_mid_post_db": -39.55303462483103,
+      "impulse_far_post_db": -55.21089296683188,
+      "step_overshoot": 0.034512873488794504,
+      "burst_pre_1_5ms_db": -79.6345484976475,
+      "burst_pre_0p1_1ms_db": -28.36837611238334,
+      "materials": {
+        "hihat_shuffle_863823": {
+          "loss_10_16k_db": -0.9025586006433315,
+          "loss_16_20k_db": -2.0612443129810316,
+          "mean_w_sharp": 0.9128955602645874,
+          "mean_w_mid": 0.06707817316055298,
+          "mean_w_gentle": 0.020026320591568947
+        },
+        "hihat_among_us_863856": {
+          "loss_10_16k_db": -0.24325328731295315,
+          "loss_16_20k_db": -0.36443035376561284,
+          "mean_w_sharp": 0.9075978994369507,
+          "mean_w_mid": 0.0796603262424469,
+          "mean_w_gentle": 0.012741776183247566
+        },
+        "foley_drums_864855": {
+          "loss_10_16k_db": -0.19785608801534238,
+          "loss_16_20k_db": -0.7052797287365777,
+          "mean_w_sharp": 0.9340376257896423,
+          "mean_w_mid": 0.05006113648414612,
+          "mean_w_gentle": 0.015901237726211548
+        },
+        "pop_beat_684120": {
+          "loss_10_16k_db": -0.24432723980888937,
+          "loss_16_20k_db": -0.44552727127210545,
+          "mean_w_sharp": 0.8957025408744812,
+          "mean_w_mid": 0.08100147545337677,
+          "mean_w_gentle": 0.023296000435948372
+        }
+      }
+    }
+  }
+}

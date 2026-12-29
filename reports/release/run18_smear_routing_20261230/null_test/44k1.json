@@ -1,0 +1,25 @@
+{
+  "input_sha256": "211d9386501b1477db35202ff050bce1badf2656c0e8b78e4a6a8ca03393a153",
+  "checkpoint_path": "data/checkpoints/capb/run18_smear_routing_20261230_44k1/capb_best.pt",
+  "onnx_contract": "waveform",
+  "sample_rates": {
+    "input": 44100,
+    "output": 88200
+  },
+  "probe": "2 s log sweep 20 Hz-20 kHz at -6 dBFS + Gaussian noise 1e-3 (seed 0) + clicks (+0.4) at 0.5/1.0/1.5 s, PCM_16",
+  "stats": {
+    "pt": {
+      "rms": 0.3535818202517366,
+      "peak": 0.8549880385398865
+    },
+    "onnx": {
+      "rms": 0.35358182046727893,
+      "peak": 0.8549883365631104
+    }
+  },
+  "null_pt_minus_onnx": {
+    "diff_rms": 1.191733100220541e-07,
+    "diff_peak": 8.940696716308594e-07,
+    "null_depth_db": -129.44621850533696
+  }
+}

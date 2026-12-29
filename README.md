@@ -209,6 +209,10 @@ run16のcontrollerはDC stepやimpulseの周囲±26 msを保護窓にし（prior
 
 run16から20 epochsのfine-tune（`configs/training_stage1_capb_transient_dwell_3p.yaml`と`_48k_`版）は3 seed×両系列でCPU・strict-FP32 CUDAのG1〜G9を通過し、リンギングgateの最悪行と余裕はrun16と同一です。実録音の16〜20 kHz（all-sharp基準）はハイハットで`-3.20 → -2.71〜-2.80 dB`、among-us hihatで`-2.12 → -1.34〜-1.40 dB`、48 kHzのイメージ帯は5〜6 dB改善します。回復量はrun16のABXで識別不能だった差の一部なので可聴改善は主張しませんが、gate余裕を失わずに物理的根拠のないgentle区間を除く構造的な改善として、seed 1234のペアを**run17**として推奨に採用しました（「学習済み成果物」節）。詳細は[docs/transient_dwell_projection.md](docs/transient_dwell_projection.md)にあります。
 
+### Smear routing（補間後の重みに掛ける決定的な規則）
+
+ゲートのprobeは帯域制限していない格子上の信号ですが、録音素材はmastering filterのリンギングを帯域端（20〜22 kHz）に焼き込んでいます。この入力ではflatなmidは滲みに効かず、gentleは遠い尾に対して高域を払い過ぎます。run18はmidをapodizing（18 kHzまで平坦、21 / 22 kHzで阻止）に替え、フレーム重みを出力レートへ補間したあとで4規則を適用します。孤立イベントはmid → gentle、密な高域テクスチャはgentle → mid、gentleは傾き最大点の±0.8 msだけに残して外はmid、gentle周辺±1.5 msのsharpはmidです。gentleは直近（±0.3 ms）の振れとstepの跳ね、apodizing midは遠い尾、sharpは定常音という分担になります。芯の幅0.8 msはG1の余裕で決まります（0.6 msで余裕5〜18 %、0.3 msでG1不合格）。規則は`models/smear_routing.py`、定数はcheckpointの`smear_routing`に保存され、設定のないcheckpointでは無効です。詳細は`docs/smear_routing.md`。
+
 2-prototype（Sharp/Gentle）も比較できますが、48 kHzのGentle固定端点自体がimpulseで`0.514 dB`、10 ms impulse列で`0.527 dB`のG5誤差となり、上限`0.5 dB`を超えます。このため両rate family共通の候補は3-prototypeを維持します。
 
 ```bash
@@ -276,12 +280,14 @@ uv run python scripts/train_capb.py \
 
 ### 学習済み成果物
 
-推奨は両系列とも**run17**（2026-09-22、`v5b_sharp1023_midflat70` bank、`focused_gentle_fraction 0.3`、transient dwell射影、gate spec 7）です。run16のcontrollerを射影つきで20 epochs fine-tuneしたseed 1234のペアで、bankとrouting prior、損失処方はrun16と同じです。`reports/release/release_manifest.json`の`recommended`が正史で、受入証跡は`reports/release/run17_transient_dwell_20260922/`にあります（run16の証跡は`reports/release/run16_v5b_midflat_g03_20260903/`に残しています）。
+推奨は両系列とも**run18**（2026-12-30、apodizing mid bank、transient dwell射影 + smear routing、gate spec 7）です。run17のcontroller重みを再学習なしで引き継ぎ、midを帯域端で落とすapodizing（18 kHzまで平坦、44.1 kHz入力は21 kHz、48 kHz入力は22 kHzで阻止）に替え、補間後の重みへ決定的なsmear routingを掛けたペアです。録音素材に相当する帯域制限impulseで、イベント前1〜5 msの尾が44.1 kHzで`-49.2 → -67.1 dB`、48 kHzで`-48.1 → -55.2 dB`になり、ハイハットの16〜20 kHz損失も0.5〜1.0 dB減ります。代償として格子上impulseのpre-echo（G2b）、impulse列利得誤差（G5）、64位相の余裕がrun17より縮みます（いずれも凍結ゲートの内側）。試聴は未実施で、可聴改善は主張しません。物理と測定値は`docs/smear_routing.md`、`reports/release/release_manifest.json`の`recommended`が正史で、受入証跡は`reports/release/run18_smear_routing_20261230/`にあります（run17とrun16の証跡も残しています）。
 
 | 系列 | 推奨checkpoint | 主要値（gate spec 7） |
 |---|---|---|
-| 44.1→88.2 kHz | `data/checkpoints/capb/run17_transient_dwell_20260922_44k1/capb_best.pt` | G1〜G9 CPU/CUDA全通過、SMPTE `-137.5 dB`、impulse列利得誤差 `0.166 dB`、G2b `4.6e-11`、G3最悪 `-133.1 dB`、64位相worst `-37.1 dB`、群遅延5.8 ms |
-| 48→96 kHz | `data/checkpoints/capb_48k/run17_transient_dwell_20260922_48k/capb_best.pt` | G1〜G9 CPU/CUDA全通過、SMPTE `-138.2 dB`、impulse列利得誤差 `0.162 dB`、G2b `4.0e-11`、G3最悪 `-133.5 dB`、64位相worst `-37.4 dB`、群遅延5.3 ms |
+| 44.1→88.2 kHz | `data/checkpoints/capb/run18_smear_routing_20261230_44k1/capb_best.pt` | G1〜G9 CPU/CUDA全通過、SMPTE `-137.4 dB`、impulse列利得誤差 `0.344 dB`、G2b `2.0e-9`、G3最悪 `-129.5 dB`、64位相worst `-19.0 dB`、群遅延5.8 ms |
+| 48→96 kHz | `data/checkpoints/capb_48k/run18_smear_routing_20261230_48k/capb_best.pt` | G1〜G9 CPU/CUDA全通過、SMPTE `-137.9 dB`、impulse列利得誤差 `0.394 dB`、G2b `1.2e-10`、G3最悪 `-130.0 dB`、64位相worst `-28.5 dB`、群遅延5.3 ms |
+
+run17（2026-09-22、`v5b_sharp1023_midflat70` bank、`focused_gentle_fraction 0.3`、transient dwell射影）はrun18の親で、run16のcontrollerを射影つきで20 epochs fine-tuneしたseed 1234のペアです。
 
 run17とrun16が共有する`v5b_sharp1023_midflat70` bankは、Sharp 1023 taps（Kaiser 140 dB）、Midは20 kHzまでフラットな短いKaiser（阻止24 kHz、70 dB、約100 taps）、GentleはBessel6@20 kHzです。ABXでGentle単体の高域ロールオフ（15 kHzで`-4.3 dB`）が識別できた一方でSharpとCAPBは識別不能だったため、打撃時にGentleへ寄る比率を0.9 → 0.6（run15）→ 0.3（run16）と下げ、残りをフラットなMidで受けて打撃の高域をSharpに近づけました。G5 impulse列の利得誤差は`0.45` → `0.16〜0.18 dB`に改善し、孤立impulseのリンギングは`-32` → `-19〜-20 dB`（Sharp単体は`-15 dB`）です。比率`0.3`が両系列共通で通る下限です（spec 6まで記載していた「比率0.0は5 kHz矩形でG2を落とす」は再現できないため撤回しました。詳細は`reports/release/README.md`）。Gentle自体を20 kHzまでフラットにする案はG7（Bessel参照に対するイメージ帯の増加）を`+12 dB`超過して不合格でした。打撃だけGentleをフラットMidへ振り替えるrouting classも2026-09-04に試作し不採用です（`docs/hf_onset_routing_experiment.md`）。run16へ至る中間候補run13〜run15のcheckpointは学習系譜の再現用に残していますが、証跡バンドルは2026-09-04に削除し、受入判定はrun16のみを正とします（commit `1541917`から復元可能）。
 
@@ -314,7 +320,7 @@ uv run python scripts/evaluate_probe_gates.py \
 
 # controller phase / Hann-OLA boundary（48 kHzは--rate-family 48k）
 uv run python scripts/evaluate_capb_transient_robustness.py \
-  --checkpoint data/checkpoints/capb/run17_transient_dwell_20260922_44k1/capb_best.pt \
+  --checkpoint data/checkpoints/capb/run18_smear_routing_20261230_44k1/capb_best.pt \
   --rate-family 44k1 \
   --output-dir /tmp/capb-robustness-44k1
 ```

@@ -1,0 +1,31 @@
+{
+  "checkpoint": "data/checkpoints/capb/run18_smear_routing_20261230_44k1/capb_best.pt",
+  "sha256": "b6377eedf38aba14dd09c681c20b9044cbaea0336af64191bcf66f7123146594",
+  "derived_from": {
+    "checkpoint": "data/checkpoints/capb/run17_transient_dwell_20260922_44k1/capb_best.pt",
+    "sha256": "dce08d0705c679338397cf00632622ea256b3d2bbd2628d0ca2f4e60f482be69"
+  },
+  "prototype_profile": "v6_sharp1023_midapod18k21",
+  "prototype_hash": "52144cb6167f0633d33ba646e736b89ab75ecfe0720615d67d1ae7b89cd632e4",
+  "transient_dwell": {
+    "enabled": true,
+    "crest_threshold": 4.0,
+    "level_change_db": 6.0,
+    "gentle_zone_frames": 1,
+    "sharp_zone_frames": 4,
+    "ramp_frames": 0,
+    "release_to_sharp": true,
+    "floor_db": 80.0,
+    "density_threshold": 0.97,
+    "edge_swing_fraction": 0.5
+  },
+  "smear_routing": {
+    "enabled": true,
+    "gentle_core_ms": 0.8,
+    "lookahead_ms": 1.5,
+    "texture_trailing_ms": 5.0,
+    "isolated_gentle_low": 0.2,
+    "isolated_gentle_high": 0.4
+  },
+  "training": "none (controller weights reused bit-identically)"
+}

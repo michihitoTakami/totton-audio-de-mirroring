@@ -1,0 +1,108 @@
+{
+  "run": "run18_smear_routing_20261230",
+  "release_date": "2026-12-30",
+  "prototype_profile": {
+    "44k1": "v6_sharp1023_midapod18k21",
+    "48k": "v6_sharp1023_midapod18k22"
+  },
+  "recipe": "run17 controller weights reused bit-identically (no training). The middle prototype becomes an apodizing Kaiser low-pass (flat to 18 kHz; stop 21 kHz at 44.1 kHz input, 22 kHz at 48 kHz input, 80 dB) and a deterministic sample-rate smear routing is applied to the interpolated blend weights: isolated events move middle mass to gentle, dense high-band textures move gentle to middle, gentle is kept only within +-0.8 ms of local slope maxima, and sharp moves to middle within 1.5 ms of gentle activity (gate spec 7).",
+  "training": "none",
+  "selected_seed": null,
+  "seeds": [],
+  "precision": {
+    "mode": "strict_fp32",
+    "allow_tf32": false
+  },
+  "gate_spec_version": 7,
+  "families": {
+    "44k1": {
+      "checkpoint": "data/checkpoints/capb/run18_smear_routing_20261230_44k1/capb_best.pt",
+      "checkpoint_sha256": "b6377eedf38aba14dd09c681c20b9044cbaea0336af64191bcf66f7123146594",
+      "derived_from": {
+        "checkpoint": "data/checkpoints/capb/run17_transient_dwell_20260922_44k1/capb_best.pt",
+        "sha256": "dce08d0705c679338397cf00632622ea256b3d2bbd2628d0ca2f4e60f482be69"
+      },
+      "prototype_profile": "v6_sharp1023_midapod18k21",
+      "prototype_hash": "52144cb6167f0633d33ba646e736b89ab75ecfe0720615d67d1ae7b89cd632e4",
+      "manifest_hash": "085959477798407d",
+      "routing_prior": {
+        "focused_gentle_fraction": 0.3,
+        "level_change_threshold": 0.3
+      },
+      "transient_dwell": {
+        "enabled": true,
+        "crest_threshold": 4.0,
+        "level_change_db": 6.0,
+        "gentle_zone_frames": 1,
+        "sharp_zone_frames": 4,
+        "ramp_frames": 0,
+        "release_to_sharp": true,
+        "floor_db": 80.0,
+        "density_threshold": 0.97,
+        "edge_swing_fraction": 0.5
+      },
+      "smear_routing": {
+        "enabled": true,
+        "gentle_core_ms": 0.8,
+        "lookahead_ms": 1.5,
+        "texture_trailing_ms": 5.0,
+        "isolated_gentle_low": 0.2,
+        "isolated_gentle_high": 0.4
+      },
+      "all_passed_cpu": true,
+      "all_passed_cuda": true,
+      "onnx_sha256": "dc87aae347ae128f22e9c5204f3968cca71a5c6b731f7f67a41dda6329516aed",
+      "onnx_max_abs_error": 1.0132789611816406e-06,
+      "controller_onnx_sha256": "cb10600081161eef768cf57068defe336d720f05020c5c4528ebb840c2e16ad0",
+      "controller_onnx_max_abs_error": 1.1920928955078125e-07,
+      "controller_onnx_weight_layout": "batch,prototype,output_sample",
+      "wav_null_peak": 8.940696716308594e-07,
+      "wav_null_depth_db": -129.44621850533696
+    },
+    "48k": {
+      "checkpoint": "data/checkpoints/capb_48k/run18_smear_routing_20261230_48k/capb_best.pt",
+      "checkpoint_sha256": "ae6f83fa360cbb3df74f34761b41e09f69f7e62990db2effc9211b566922bac1",
+      "derived_from": {
+        "checkpoint": "data/checkpoints/capb_48k/run17_transient_dwell_20260922_48k/capb_best.pt",
+        "sha256": "4566643f1935c237ba8f377036a2024c9ce5abf37d4915d4d3d3e95e1d381691"
+      },
+      "prototype_profile": "v6_sharp1023_midapod18k22",
+      "prototype_hash": "e724fb116ddac9d29c0fea8eb89dfc7dd07e5d01e57590bee693cf6260d7fe6f",
+      "manifest_hash": "6529deadaab177fe",
+      "routing_prior": {
+        "focused_gentle_fraction": 0.3,
+        "level_change_threshold": 0.3
+      },
+      "transient_dwell": {
+        "enabled": true,
+        "crest_threshold": 4.0,
+        "level_change_db": 6.0,
+        "gentle_zone_frames": 1,
+        "sharp_zone_frames": 4,
+        "ramp_frames": 0,
+        "release_to_sharp": true,
+        "floor_db": 80.0,
+        "density_threshold": 0.97,
+        "edge_swing_fraction": 0.5
+      },
+      "smear_routing": {
+        "enabled": true,
+        "gentle_core_ms": 0.8,
+        "lookahead_ms": 1.5,
+        "texture_trailing_ms": 5.0,
+        "isolated_gentle_low": 0.15,
+        "isolated_gentle_high": 0.35
+      },
+      "all_passed_cpu": true,
+      "all_passed_cuda": true,
+      "onnx_sha256": "d0cd72475ed4048181f060f4d894d6f34dce5b4cb69ada4ccc6757d54f56d8f3",
+      "onnx_max_abs_error": 1.1324882507324219e-06,
+      "controller_onnx_sha256": "fd1d2b82c1e67c32aef313a91872896ee47859d9e5d6d1ddd7b4152ad2dad093",
+      "controller_onnx_max_abs_error": 5.960464477539063e-08,
+      "controller_onnx_weight_layout": "batch,prototype,output_sample",
+      "wav_null_peak": 9.5367431640625e-07,
+      "wav_null_depth_db": -129.57785656737352
+    }
+  },
+  "parent_run": "run17_transient_dwell_20260922"
+}
