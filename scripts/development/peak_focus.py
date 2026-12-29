@@ -1,6 +1,6 @@
 """Offline peak correction for an aligned contrast Stage 1 render.
 
-Run with python -m scripts.development.peak_focus source.wav out.wav [--ringing-first] [--contrast contrast_2x.wav].
+Run with python -m scripts.development.peak_focus source.wav out.wav [--ringing-first | --decay] [--contrast contrast_2x.wav].
 """
 
 from __future__ import annotations
@@ -15,31 +15,12 @@ import torch
 from scipy.ndimage import maximum_filter1d
 from scipy.optimize import minimize
 from scripts.development import routing179 as r
+from scripts.development.peak_decay import design_decay, energy_bound, taper
 from scripts.development.peak_residual import band
 
 LOW = 12000
 RADIUS = 29
 RING_LOW = 10000
-
-
-def energy_bound(
-    matrix: np.ndarray, signal: np.ndarray, ratio: float
-) -> dict[str, object]:
-    """Constrain energy relative to the uncorrected impulse in one time region.
-
-    Physical Basis:
-        A quadratic bound prevents moving pre-echo energy into a later tail.
-    """
-    power = float(signal @ signal)
-    if not power > 0 or not 0 < ratio <= 1:
-        raise ValueError("Invalid reference energy or bound")
-    h = matrix.T @ matrix / power
-    v = signal @ matrix / power
-    return {
-        "type": "ineq",
-        "fun": lambda x: ratio - 1 - x @ h @ x - 2 * v @ x,
-        "jac": lambda x: -2 * (h @ x + v),
-    }
 
 
 def design(
@@ -116,7 +97,7 @@ def load_model(rate: int) -> r.CAPB:
 
 
 @lru_cache(maxsize=4)
-def calibration(rate: int, symmetric: bool = False) -> np.ndarray:
+def calibration(rate: int, symmetric: bool = False, decay: bool = False) -> np.ndarray:
     """Calibrate once per input rate on the frozen run17 contrast render.
 
     Physical Basis:
@@ -126,11 +107,15 @@ def calibration(rate: int, symmetric: bool = False) -> np.ndarray:
     x = np.zeros(rate)
     x[rate // 2] = 1
     y = r.render(model, x, rate)["contrast"]
-    coeff = design(
-        y[rate - 512 : rate + 512],
-        rate,
-        RING_LOW if symmetric else LOW,
-        symmetric=symmetric,
+    coeff = (
+        design_decay(y[rate - 512 : rate + 512], rate)
+        if decay
+        else design(
+            y[rate - 512 : rate + 512],
+            rate,
+            RING_LOW if symmetric else LOW,
+            symmetric=symmetric,
+        )
     )
     coeff.setflags(write=False)
     return coeff
@@ -163,17 +148,25 @@ def events(x: np.ndarray, symmetric: bool = False) -> tuple[np.ndarray, np.ndarr
 
 
 @lru_cache(maxsize=4)
-def preview(rate: int, symmetric: bool = False) -> tuple[np.ndarray, np.ndarray, float]:
+def preview(
+    rate: int, symmetric: bool = False, decay: bool = False
+) -> tuple[np.ndarray, np.ndarray, float]:
     """Build a small Stage 2 preview and its response to one correction.
 
     Physical Basis:
         The first negative trough falls between samples at 2x. Preview the
         final grid using the finite support of all three interpolation stages.
     """
-    coef = calibration(rate, symmetric)
-    ref = np.pad(coef, (512 - RADIUS, 511 - RADIUS))
+    coef = calibration(rate, symmetric, decay)
+    radius = len(coef) // 2
+    ref = np.pad(coef, (512 - radius, 511 - radius))
     d = np.fft.irfft(
-        np.fft.rfft(ref) * band(1024, rate, RING_LOW if symmetric else LOW)
+        np.fft.rfft(ref)
+        * (
+            taper(1024, rate)
+            if decay
+            else band(1024, rate, RING_LOW if symmetric else LOW)
+        )
     )
     taps = r.load_stage_taps(r.ROOT / "cpp/configs")
     offsets = np.arange(-int(0.0002 * 16 * rate), -16)
@@ -187,7 +180,12 @@ def preview(rate: int, symmetric: bool = False) -> tuple[np.ndarray, np.ndarray,
 
 
 def bounded_gain(
-    y: np.ndarray, ids: np.ndarray, gain: np.ndarray, rate: int, symmetric: bool = False
+    y: np.ndarray,
+    ids: np.ndarray,
+    gain: np.ndarray,
+    rate: int,
+    symmetric: bool = False,
+    decay: bool = False,
 ) -> np.ndarray:
     """Reduce correction strength when its shape does not match the pre-lobe.
 
@@ -196,7 +194,7 @@ def bounded_gain(
         lobe. For an even correction, reversing the centered 2x window
         also previews the post-lobe. The stricter of the two bounds wins.
     """
-    matrix, template, center = preview(rate, symmetric)
+    matrix, template, center = preview(rate, symmetric, decay)
     length = np.linalg.norm(template)
     blocks = []
     offsets = np.arange(-128, 129)
@@ -224,7 +222,12 @@ def bounded_gain(
 
 
 def correction(
-    x: np.ndarray, y: np.ndarray, rate: int, *, symmetric: bool = False
+    x: np.ndarray,
+    y: np.ndarray,
+    rate: int,
+    *,
+    symmetric: bool = False,
+    decay: bool = False,
 ) -> np.ndarray:
     """Compute the residual for a complete aligned mono file.
 
@@ -240,19 +243,26 @@ def correction(
         or not np.isfinite(y).all()
     ):
         raise ValueError("Expected aligned finite 2x audio and a supported rate")
+    symmetric = symmetric or decay
     ids, gain = events(x, symmetric)
     if not ids.size:
         return np.zeros_like(y, dtype=float)
-    coef = calibration(rate, symmetric)
-    gain = bounded_gain(y, ids, gain, rate, symmetric)
+    coef = calibration(rate, symmetric, decay)
+    radius = len(coef) // 2
+    gain = bounded_gain(y, ids, gain, rate, symmetric, decay)
     if not gain.any():
         return np.zeros_like(y, dtype=float)
     raw = np.zeros_like(y, dtype=float)
     np.add.at(
-        raw, 2 * ids[:, None] + np.arange(-RADIUS, RADIUS + 1), gain[:, None] * coef
+        raw, 2 * ids[:, None] + np.arange(-radius, radius + 1), gain[:, None] * coef
     )
     return np.fft.irfft(
-        np.fft.rfft(raw) * band(len(y), rate, RING_LOW if symmetric else LOW)
+        np.fft.rfft(raw)
+        * (
+            taper(len(y), rate)
+            if decay
+            else band(len(y), rate, RING_LOW if symmetric else LOW)
+        )
     )
 
 
@@ -264,7 +274,13 @@ def main() -> None:
         type=Path,
         help="Aligned 2x waveform, otherwise render run17 contrast locally",
     )
-    parser.add_argument(
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument(
+        "--decay",
+        action="store_true",
+        help="Constrain the envelope of successive lobes on both sides",
+    )
+    modes.add_argument(
         "--ringing-first",
         action="store_true",
         help="Use symmetric correction and allow up to 10% peak loss per isolated event",
@@ -286,7 +302,7 @@ def main() -> None:
             raise ValueError("Duration, channels and 2x sample rate must match")
         out = y + np.stack(
             [
-                correction(a, b, s, symmetric=args.ringing_first)
+                correction(a, b, s, symmetric=args.ringing_first, decay=args.decay)
                 for a, b in zip(x.T, y.T, strict=True)
             ],
             1,
