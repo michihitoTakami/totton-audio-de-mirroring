@@ -134,7 +134,13 @@ uv run python scripts/derive_capb_checkpoint.py \
 - **controller ONNX の契約が変わります。** `smear_routing` が有効な checkpoint では、controller ONNX は
   フレーム重みではなく出力サンプルごとの重みを返します（metadata の
   `controller_weight_layout = batch,prototype,output_sample`）。外部の FIR 実装は補間せずにそのまま
-  ブレンドする必要があります。`totton-audio-nn` 側は未対応です。
+  ブレンドする必要があります。
+- **移動平均は累積和で計算します。** 規則の窓は 10〜20 ms（数百〜千数百サンプル）あり、pooling で
+  実装すると CPU では「長さ × 窓」の計算量になります。当初の export は Jetson Orin Nano の CPU で
+  0.45 秒の hop に 520〜590 ms かかり、実時間に収まりませんでした。float64 の累積和の差に置き換えた
+  結果、x86 の 1 スレッドで同じ hop の controller が `36.6 → 5.5 ms` になりました。合成 probe の出力は
+  ビット一致、実録音での差は `-150 dB` で、G1〜G9 は CPU / CUDA とも通過します（CUDA の gate report は
+  置き換え前と同一、CPU は相対 `2e-6` 以内の差）。
 - **`routing/` の診断と README の routing 図は、実際に使う重みを読みます。** 出力サンプル単位の重み
   （`CAPB.blend_weights()`）をフレームごとに平均した値で、`evaluation/routing_analysis.py` の
   `applied_blend_weights()` が返します。smear routing のない checkpoint では従来と同じ値になります。

@@ -150,10 +150,39 @@ def _max_filter(values: torch.Tensor, size: int) -> torch.Tensor:
 
 
 def _box_mean(values: torch.Tensor, size: int) -> torch.Tensor:
-    """Centred moving average that ignores samples beyond the signal ends."""
-    return F.avg_pool1d(
-        values, kernel_size=size, stride=1, padding=size // 2, count_include_pad=False
-    )
+    """Centred moving average that ignores samples beyond the signal ends.
+
+    Args:
+        values: Tensor shaped (batch, channel, time).
+        size: Odd window length in samples.
+
+    Returns:
+        Tensor with the shape and dtype of ``values``.
+
+    Raises:
+        ValueError: If the window length is not a positive odd number.
+
+    Physical Basis:
+        A box mean is the difference of two running sums, so its cost does not
+        depend on the window length. The routing windows are 10 to 20 ms
+        (hundreds to thousands of samples), and a pooling kernel of that length
+        costs time x window on a CPU, which exceeds the real-time budget of an
+        embedded core. The running sum is accumulated in float64 so the
+        difference of two large totals keeps float32 accuracy.
+    """
+    if size <= 0 or size % 2 == 0:
+        raise ValueError(f"size must be a positive odd number, got {size}.")
+    half = size // 2
+    total = _window_sum(values.to(torch.float64), half)
+    count = _window_sum(torch.ones_like(values, dtype=torch.float64), half)
+    return (total / count).to(values.dtype)
+
+
+def _window_sum(values: torch.Tensor, half: int) -> torch.Tensor:
+    """Sum over ``[i - half, i + half]`` clipped to the signal."""
+    running = F.pad(torch.cumsum(values, dim=-1), (1, 0))
+    padded = F.pad(F.pad(running, (half, 0)), (0, half), mode="replicate")
+    return padded[..., 2 * half + 1 :] - padded[..., : -(2 * half + 1)]
 
 
 def _trailing_count(flags: torch.Tensor, span: int) -> torch.Tensor:
