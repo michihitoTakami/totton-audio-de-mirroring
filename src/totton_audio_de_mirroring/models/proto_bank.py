@@ -65,6 +65,13 @@ VARIANT_PROTOTYPE_PROFILES: dict[
         (101, 24_000.0, 4),
     ),
     "v5b_sharp1023_midflat70": (1023, 140.0, (20_000.0, 24_000.0, 70.0), None),
+    # Apodizing middle: flat to 18 kHz and fully stopped below the band edge
+    # of the master, so the ringing a steep mastering filter baked in near
+    # that edge is rolled off. 18->21 kHz (149 taps) is the 44.1 kHz design;
+    # 18->22 kHz (123 taps at 96 kHz) is the 48 kHz design, whose shorter
+    # kernel keeps the 48 kHz impulse pre-echo below the 44.1 kHz one.
+    "v6_sharp1023_midapod18k21": (1023, 140.0, (18_000.0, 21_000.0, 80.0), None),
+    "v6_sharp1023_midapod18k22": (1023, 140.0, (18_000.0, 22_000.0, 80.0), None),
 }
 
 

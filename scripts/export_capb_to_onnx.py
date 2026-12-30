@@ -50,6 +50,10 @@ UPSAMPLER_MODEL_ROLE = "upsampler"
 CONTROLLER_MODEL_ROLE = "controller"
 WEIGHT_LAYOUT = "batch,prototype,frame"
 WEIGHT_INTERPOLATION = "linear,align_corners=false,target=2x_input_samples"
+# With smear routing the graph already returns one weight per output sample,
+# so the DSP side must blend directly and must not interpolate again.
+SAMPLE_WEIGHT_LAYOUT = "batch,prototype,output_sample"
+SAMPLE_WEIGHT_INTERPOLATION = "none,already_at=2x_input_samples"
 
 
 class CAPBControllerOnly(torch.nn.Module):
@@ -67,7 +71,13 @@ class CAPBControllerOnly(torch.nn.Module):
         self.model = model
 
     def forward(self, source: torch.Tensor) -> torch.Tensor:
-        """Return convex routing weights shaped (batch, prototypes, frames)."""
+        """Return convex routing weights.
+
+        Shaped (batch, prototypes, frames), or (batch, prototypes, 2 * time)
+        when the checkpoint enables sample-rate smear routing.
+        """
+        if self.model.smear_routing.enabled:
+            return self.model.blend_weights(source)
         return self.model.controller_weights(source)
 
 
@@ -268,8 +278,14 @@ def _capb_metadata(
         METADATA_KEY_FIR_COMPUTE_DTYPE: model.fir_compute_dtype,
         METADATA_KEY_MODEL_ROLE: model_role,
         METADATA_KEY_CONTROL_STRIDE: str(model.control_stride),
-        METADATA_KEY_WEIGHT_LAYOUT: WEIGHT_LAYOUT,
-        METADATA_KEY_WEIGHT_INTERPOLATION: WEIGHT_INTERPOLATION,
+        METADATA_KEY_WEIGHT_LAYOUT: (
+            SAMPLE_WEIGHT_LAYOUT if model.smear_routing.enabled else WEIGHT_LAYOUT
+        ),
+        METADATA_KEY_WEIGHT_INTERPOLATION: (
+            SAMPLE_WEIGHT_INTERPOLATION
+            if model.smear_routing.enabled
+            else WEIGHT_INTERPOLATION
+        ),
         METADATA_KEY_PROTOTYPE_NAMES: ",".join(model.prototype_names),
     }
 

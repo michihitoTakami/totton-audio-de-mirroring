@@ -14,14 +14,15 @@ import soundfile as sf
 import torch
 
 from totton_audio_de_mirroring.evaluation.routing_analysis import (
+    applied_blend_weights,
     summarize_routing,
     transient_strength,
 )
 from totton_audio_de_mirroring.models.capb import CAPB, capb_from_checkpoint
 
 _RELEASE_CHECKPOINTS = (
-    Path("data/checkpoints/capb/run17_transient_dwell_20260922_44k1/capb_best.pt"),
-    Path("data/checkpoints/capb_48k/run17_transient_dwell_20260922_48k/capb_best.pt"),
+    Path("data/checkpoints/capb/run18_smear_routing_20261230_44k1/capb_best.pt"),
+    Path("data/checkpoints/capb_48k/run18_smear_routing_20261230_48k/capb_best.pt"),
 )
 
 
@@ -130,11 +131,7 @@ def _load_audio(path: Path) -> tuple[np.ndarray, int]:
 
 
 def _analyze_model(item: LoadedModel, signal: np.ndarray) -> dict[str, Any]:
-    device = next(item.model.parameters()).device
-    source = torch.from_numpy(np.array(signal, dtype=np.float32, copy=True)).to(device)
-    with torch.no_grad():
-        weights = item.model.controller_weights(source.unsqueeze(0))
-        weights = weights.squeeze(0).cpu().numpy()
+    weights = applied_blend_weights(item.model, signal)
     sharp_index = item.model.prototype_names.index("sharp")
     gentle_index = item.model.prototype_names.index("gentle")
     middle_index = (

@@ -1,14 +1,75 @@
-# CAPB release evidence — 2026-09-22（run17）
+# CAPB release evidence — 2026-12-30（run18）
 
-現在の推奨は両rate familyとも**run17**（`v5b_sharp1023_midflat70` bank、
-`focused_gentle_fraction 0.3`、transient dwell射影、gate spec 7）です。`release_manifest.json`の
-`recommended`が正史です。
+現在の推奨は両rate familyとも**run18**（apodizing mid bank、run17のcontrollerを再学習なしで流用、
+transient dwell射影 + smear routing、gate spec 7）です。`release_manifest.json`の`recommended`が正史です。
 
-このディレクトリには推奨ペアとその直接の親（run16）の受入証跡を置きます。2026-09-04に、非推奨と
+このディレクトリには推奨ペアとその直接の親（run17、run16）の受入証跡を置きます。2026-09-04に、非推奨と
 なったrun13〜run15の証跡バンドルと1535-tap研究比較（`reports/research/long_fir_1535/`）を削除しました。
 必要な場合はcommit `1541917`から復元できます。
 
-## run17 — `run17_transient_dwell_20260922/`
+## run18 — `run18_smear_routing_20261230/`
+
+run17のcontroller重みをbit一致で引き継ぎ（学習なし）、次の2点だけを変えました。物理と経緯は
+[`docs/smear_routing.md`](../../docs/smear_routing.md)にあります。
+
+- **midをapodizingにする。** 18 kHzまで平坦、44.1 kHz入力は21 kHz、48 kHz入力は22 kHzで阻止（Kaiser 80 dB、
+  149 / 123 taps）。録音側のmastering filterが帯域端に焼き込んだリンギングを落とします。
+- **補間後の重みにsmear routingを掛ける。** gentleは波形の傾きが最大の点の±0.8 msだけに残し、その外と
+  gentle周辺のsharpをmidへ渡します。孤立イベントはmidをgentleへ、密な高域テクスチャはgentleをmidへ寄せます。
+
+| Family | checkpoint | G1〜G9 CPU / CUDA（spec 7） | G5 impulse列 | G2b | G3最悪 | 64位相 worst | ONNX parity / null |
+|---|---|---|---:|---:|---:|---:|---|
+| 44.1k | `data/checkpoints/capb/run18_smear_routing_20261230_44k1/capb_best.pt` | PASS / PASS | `0.344 dB` | `2.0e-9` | `-129.5 dB` | `-19.0 dB` | `1.0e-6` / `-129.4 dB` |
+| 48k | `data/checkpoints/capb_48k/run18_smear_routing_20261230_48k/capb_best.pt` | PASS / PASS | `0.394 dB` | `1.2e-10` | `-130.0 dB` | `-28.5 dB` | `1.1e-6` / `-129.6 dB` |
+
+リンギングgateの最悪行:
+
+| Family | G1最悪行 | 余裕 | G2最悪行 | 余裕 |
+|---|---|---:|---|---:|
+| 44.1k | `square_50hz` overshoot `0.0375` / `0.0962` | **61.0%** | `square_1000hz` plateau_rms `2.04e-4` / `5.0e-4` | **59.1%** |
+| 48k | `square_50hz` plateau_p2p `8.09e-4` / `1.87e-3` | **56.7%** | `square_1000hz` overshoot `0.0300` / `0.0776` | **61.3%** |
+
+run17に対する差分（帯域制限した格子外イベントはStage 2通過後の16x出力、定義は
+[selection/smear_metrics.json](run18_smear_routing_20261230/selection/smear_metrics.json)）:
+
+| 指標 | 44.1 kHz | 48 kHz |
+|---|---|---|
+| 帯域制限impulseの尾、前1〜5 ms | `-49.2` → `-67.1 dB` | `-48.1` → `-55.2 dB` |
+| 同、前0.3〜1 ms | `-37.1` → `-38.0 dB` | `-35.7` → `-40.1 dB` |
+| 同、前0.1〜0.3 ms | `-27.8` → `-28.6 dB` | `-26.3` → `-30.4 dB` |
+| 帯域制限stepのオーバーシュート | `3.8 %` → `3.8 %` | `3.5 %` → `3.5 %` |
+| ノイズバースト立ち上がり前1〜5 ms | `-38.7` → `-72.2 dB` | `-49.1` → `-79.6 dB` |
+| 同、前0.1〜1 ms | `-20.6` → `-23.3 dB` | `-30.1` → `-28.4 dB` |
+| ハイハット shuffle 16–20 kHz（Sharp比） | `-2.80` → `-2.25 dB` | `-2.66` → `-2.06 dB` |
+| among-us hihat 16–20 kHz（Sharp比） | `-1.34` → `-0.37 dB` | `-1.16` → `-0.36 dB` |
+| G5 impulse列利得誤差（上限0.5 dB） | `0.166` → `0.344 dB` | `0.162` → `0.394 dB` |
+| G2b 格子上impulseのpre-echo（上限2.5e-7） | `4.6e-11` → `2.0e-9` | `4.0e-11` → `1.2e-10` |
+| G3最悪 | `-133.1` → `-129.5 dB` | `-133.5` → `-130.0 dB` |
+| 64位相 worst | `-37.1` → `-19.0 dB` | `-37.4` → `-28.5 dB` |
+| SMPTE IMD | `-137.5` → `-137.4 dB` | `-138.2` → `-137.9 dB` |
+
+採用理由は、録音素材に相当する帯域制限入力で遠い尾が7〜18 dB、バースト前の尾が30 dB以上下がり、同時に
+打撃の高域損失が減ることです。代償は表の下5行で、格子上のimpulse（帯域制限されていないデジタル生成の
+クリック）ではrun17より尾が長くなり、G5と64位相の余裕が縮みます。いずれも凍結ゲートの内側です。
+試聴はしていないので可聴改善は主張しません。
+
+補足:
+
+- 学習はしていません。`scripts/derive_capb_checkpoint.py`でrun17から導出し、元checkpointのSHA-256を
+  checkpointと`release_manifest.json`の`derived_from`に記録しています。seed選定はありません。
+- 48 kHzだけmidの阻止端を22 kHz、孤立イベントのgentle寄せを`0.15〜0.35`にしています。両系列を同じ定数に
+  すると、格子上impulseの正規化位置とpre-echoで48 kHzが44.1 kHzを上回り、release qualityの系列間検査が
+  不合格でした（検査は変更していません）。
+- `routing/routing_gates_*.json`は、実際にブレンドへ使う出力サンプル単位の重み（`CAPB.blend_weights()`）を
+  フレームごとに平均して測った補助診断です。R1は`0.9995` / `0.9999`でrun17と同じ、R2〜R4はrun17と同じ理由で
+  定義上0です。
+- controller ONNXは、smear routingが有効なcheckpointでは出力サンプル単位の重みを返します
+  （`controller_weight_layout = batch,prototype,output_sample`）。`totton-audio-nn`側は未対応です。
+- null testの入力probeはrun17と同じ定義（2 s log sweep + ノイズ1e-3 + 3クリック、16 bit）を乱数seed 0で
+  生成し直したもので、SHA-256は各`null_test/*.json`に記録しています。
+- ONNXファイルはこのリポジトリに含めません。
+
+## run17 — `run17_transient_dwell_20260922/`（run18の親、2026-12-30まで推奨）
 
 run16のcontrollerに、softmax後の決定的な射影 **transient dwell** を加えて20 epochs fine-tuneしました
 （lr 1e-4、bank・routing prior・損失処方はrun16と同じ）。射影は検出したイベント（微分crest、平坦部波形、

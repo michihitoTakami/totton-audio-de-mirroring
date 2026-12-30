@@ -17,6 +17,7 @@ from totton_audio_de_mirroring.data.capb_dataset import (
     CAPBUpsampleDataset,
     load_capb_data_config,
 )
+from totton_audio_de_mirroring.evaluation.routing_analysis import applied_blend_weights
 from totton_audio_de_mirroring.models.capb import CAPB, capb_from_checkpoint
 
 _STATIONARY_SAFE_TYPES = (
@@ -177,11 +178,8 @@ def _target_prototypes(
 
 
 def _controller_weights(model: CAPB, source: torch.Tensor) -> np.ndarray:
-    device = next(model.parameters()).device
-    tensor = source.to(device).unsqueeze(0)
-    with torch.no_grad():
-        weights = model.controller_weights(tensor)
-    return np.asarray(weights.squeeze(0).cpu(), dtype=np.float64)
+    """Return the applied blend weights at controller-frame resolution."""
+    return applied_blend_weights(model, np.asarray(source.detach().cpu().numpy()))
 
 
 def _masked_weight(
