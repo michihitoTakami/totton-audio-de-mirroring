@@ -377,7 +377,7 @@
           "probe_id": "tone_burst_14300hz_held",
           "tier": "held_out",
           "metric": "pre_echo_energy_after",
-          "value": 3.5803655908059186e-16,
+          "value": 3.5803655908055523e-16,
           "threshold": 2.5e-07,
           "passed": true,
           "binding": "absolute"
@@ -625,7 +625,7 @@
           "probe_id": "square_50hz",
           "tier": "canonical",
           "metric": "abs_gain_error_db",
-          "value": 0.00015802147617612725,
+          "value": 0.00015802148793299386,
           "threshold": 0.5,
           "passed": true,
           "binding": "absolute"
@@ -688,7 +688,7 @@
           "probe_id": "dc_step_up",
           "tier": "canonical",
           "metric": "abs_gain_error_db",
-          "value": 1.646880135849496e-05,
+          "value": 1.646878961971445e-05,
           "threshold": 0.5,
           "passed": true,
           "binding": "absolute"
@@ -697,7 +697,7 @@
           "probe_id": "dc_step_down",
           "tier": "canonical",
           "metric": "abs_gain_error_db",
-          "value": 1.646880135849496e-05,
+          "value": 1.646878961971445e-05,
           "threshold": 0.5,
           "passed": true,
           "binding": "absolute"
@@ -715,7 +715,7 @@
           "probe_id": "impulse_train_10ms",
           "tier": "canonical",
           "metric": "abs_gain_error_db",
-          "value": 0.3444996963436038,
+          "value": 0.344499696343657,
           "threshold": 0.5,
           "passed": true,
           "binding": "absolute"
@@ -849,7 +849,7 @@
           "probe_id": "square_50hz",
           "tier": "canonical",
           "metric": "added_hf_db",
-          "value": 0.13596235281539748,
+          "value": 0.1359623555657663,
           "threshold": 3.0,
           "passed": true,
           "binding": "relative"
@@ -912,7 +912,7 @@
           "probe_id": "dc_step_up",
           "tier": "canonical",
           "metric": "added_hf_db",
-          "value": 0.13645194962899154,
+          "value": 0.13645199549011977,
           "threshold": 3.0,
           "passed": true,
           "binding": "relative"
@@ -921,7 +921,7 @@
           "probe_id": "dc_step_down",
           "tier": "canonical",
           "metric": "added_hf_db",
-          "value": 0.13645194962899154,
+          "value": 0.13645199549011977,
           "threshold": 3.0,
           "passed": true,
           "binding": "relative"
@@ -939,7 +939,7 @@
           "probe_id": "impulse_train_10ms",
           "tier": "canonical",
           "metric": "added_hf_db",
-          "value": -3.1312123954040203,
+          "value": -3.1312123954041766,
           "threshold": 3.0,
           "passed": true,
           "binding": "relative"

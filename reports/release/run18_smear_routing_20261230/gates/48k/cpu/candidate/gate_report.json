@@ -259,7 +259,7 @@
           "probe_id": "square_1000hz",
           "tier": "canonical",
           "metric": "plateau_rms_after",
-          "value": 0.00017687287850533365,
+          "value": 0.00017687287850533397,
           "threshold": 0.0005,
           "passed": true,
           "binding": "absolute"
@@ -625,7 +625,7 @@
           "probe_id": "square_50hz",
           "tier": "canonical",
           "metric": "abs_gain_error_db",
-          "value": 0.0019777144168574767,
+          "value": 0.001977714233114155,
           "threshold": 0.5,
           "passed": true,
           "binding": "absolute"
@@ -652,7 +652,7 @@
           "probe_id": "square_1000hz",
           "tier": "canonical",
           "metric": "abs_gain_error_db",
-          "value": 0.053299457309423634,
+          "value": 0.053299457309424605,
           "threshold": 0.5,
           "passed": true,
           "binding": "absolute"
@@ -661,7 +661,7 @@
           "probe_id": "square_2000hz",
           "tier": "canonical",
           "metric": "abs_gain_error_db",
-          "value": 0.11404311124571472,
+          "value": 0.11404311117317978,
           "threshold": 0.5,
           "passed": true,
           "binding": "absolute"
@@ -670,7 +670,7 @@
           "probe_id": "square_5000hz",
           "tier": "canonical",
           "metric": "abs_gain_error_db",
-          "value": 0.0020526496223574556,
+          "value": 0.002052649755363856,
           "threshold": 0.5,
           "passed": true,
           "binding": "absolute"
@@ -787,7 +787,7 @@
           "probe_id": "square_1730hz_held",
           "tier": "held_out",
           "metric": "abs_gain_error_db",
-          "value": 0.10886937497884315,
+          "value": 0.10886937501740085,
           "threshold": 0.5,
           "passed": true,
           "binding": "absolute"
@@ -796,7 +796,7 @@
           "probe_id": "square_4400hz_held",
           "tier": "held_out",
           "metric": "abs_gain_error_db",
-          "value": 0.0026164645539862694,
+          "value": 0.002616464238616956,
           "threshold": 0.5,
           "passed": true,
           "binding": "absolute"
@@ -849,7 +849,7 @@
           "probe_id": "square_50hz",
           "tier": "canonical",
           "metric": "added_hf_db",
-          "value": 0.18298046974558702,
+          "value": 0.1829804697445212,
           "threshold": 3.0,
           "passed": true,
           "binding": "relative"
@@ -885,7 +885,7 @@
           "probe_id": "square_2000hz",
           "tier": "canonical",
           "metric": "added_hf_db",
-          "value": 0.004300970457066455,
+          "value": 0.0043009638885394,
           "threshold": 3.0,
           "passed": true,
           "binding": "relative"
@@ -894,7 +894,7 @@
           "probe_id": "square_5000hz",
           "tier": "canonical",
           "metric": "added_hf_db",
-          "value": -69.02208919365067,
+          "value": -69.02209137755857,
           "threshold": 3.0,
           "passed": true,
           "binding": "absolute"
@@ -1029,7 +1029,7 @@
           "probe_id": "square_1730hz_held",
           "tier": "held_out",
           "metric": "added_hf_db",
-          "value": 0.06539610463454437,
+          "value": 0.06539610204541191,
           "threshold": 3.0,
           "passed": true,
           "binding": "relative"
@@ -1038,7 +1038,7 @@
           "probe_id": "square_4400hz_held",
           "tier": "held_out",
           "metric": "added_hf_db",
-          "value": -64.33524588054702,
+          "value": -64.33525424773354,
           "threshold": 3.0,
           "passed": true,
           "binding": "absolute"

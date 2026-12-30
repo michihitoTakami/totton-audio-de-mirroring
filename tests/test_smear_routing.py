@@ -315,3 +315,30 @@ def test_applied_blend_weights_reject_invalid_input() -> None:
         applied_blend_weights(model, np.zeros(0, dtype=np.float32))
     with pytest.raises(ValueError, match="bin_count"):
         applied_blend_weights(model, np.zeros(4_096, dtype=np.float32), 0)
+
+
+@pytest.mark.parametrize(
+    ("length", "size"), [(7, 3), (50, 441), (4_000, 441), (9_000, 1_765)]
+)
+def test_box_mean_matches_edge_aware_average_pooling(length: int, size: int) -> None:
+    """The running-sum box mean is the pooling mean it replaced."""
+    from totton_audio_de_mirroring.models.smear_routing import _box_mean
+
+    torch.manual_seed(length + size)
+    values = torch.rand(2, 1, length)
+    expected = torch.nn.functional.avg_pool1d(
+        values, kernel_size=size, stride=1, padding=size // 2, count_include_pad=False
+    )
+
+    actual = _box_mean(values, size)
+
+    assert actual.dtype == values.dtype
+    torch.testing.assert_close(actual, expected, rtol=0.0, atol=2.0e-6)
+
+
+def test_box_mean_rejects_even_windows() -> None:
+    """A centred window needs an odd length."""
+    from totton_audio_de_mirroring.models.smear_routing import _box_mean
+
+    with pytest.raises(ValueError, match="odd"):
+        _box_mean(torch.zeros(1, 1, 16), 4)
