@@ -13,7 +13,7 @@
       "passed": true,
       "worst_tier": "held_out",
       "worst_signal_type": "band_limited_noise",
-      "value": 0.9998857018020418,
+      "value": 0.9998856130573485,
       "threshold": 0.995
     },
     {
@@ -44,138 +44,138 @@
   "blocks": {
     "canonical": {
       "flowing_noise": {
-        "safe_active": 0.9999999314546585,
+        "safe_active": 0.99999993774626,
         "pre_echo": NaN,
         "post_echo": NaN,
         "edge": NaN
       },
       "multitone": {
-        "safe_active": 0.9999999781449636,
+        "safe_active": 0.9999999827808804,
         "pre_echo": NaN,
         "post_echo": NaN,
         "edge": NaN
       },
       "pink_noise": {
-        "safe_active": 0.9999999357594385,
+        "safe_active": 0.9999999470180936,
         "pre_echo": NaN,
         "post_echo": NaN,
         "edge": NaN
       },
       "band_limited_noise": {
-        "safe_active": 0.9999397996399138,
+        "safe_active": 0.9999397608968946,
         "pre_echo": NaN,
         "post_echo": NaN,
         "edge": NaN
       },
       "near_nyquist_noise": {
-        "safe_active": 0.9999999867545234,
+        "safe_active": 0.9999999877479341,
         "pre_echo": NaN,
         "post_echo": NaN,
         "edge": NaN
       },
       "damped_string": {
-        "safe_active": 0.6896016303099117,
-        "pre_echo": 0.932946689426899,
+        "safe_active": 0.6420874241900084,
+        "pre_echo": 0.9196931570768356,
         "post_echo": 0.0,
-        "edge": 0.21016940250992774
+        "edge": 0.20925976053008363
       },
       "isolated_click": {
         "safe_active": NaN,
-        "pre_echo": 0.9910428859293461,
-        "post_echo": 0.9994740262627602,
-        "edge": 0.5089675650006881
+        "pre_echo": 0.9583053737878799,
+        "post_echo": 0.9965616390109062,
+        "edge": 0.5092473569735606
       },
       "tone_burst": {
-        "safe_active": 0.724548377096653,
-        "pre_echo": 0.45492862670619116,
-        "post_echo": 0.665396531422933,
-        "edge": 0.8040160587471644
+        "safe_active": 0.0,
+        "pre_echo": 0.47162309288978577,
+        "post_echo": 0.6655753701925278,
+        "edge": 0.8128491292397181
       },
       "clustered_impacts": {
-        "safe_active": 0.7971495417878032,
-        "pre_echo": 0.9785772264003754,
-        "post_echo": 0.05376442952547317,
-        "edge": 0.49245082555062747
+        "safe_active": 0.7914970018900931,
+        "pre_echo": 0.9579980969429016,
+        "post_echo": 0.07411172694992274,
+        "edge": 0.5509104022756219
       },
       "square_wave": {
-        "safe_active": 0.999593031903108,
+        "safe_active": 0.9553372701009114,
         "pre_echo": NaN,
         "post_echo": NaN,
         "edge": 0.0
       },
       "step_plateau": {
-        "safe_active": 0.9908560408699897,
+        "safe_active": 0.985294230907194,
         "pre_echo": NaN,
         "post_echo": NaN,
         "edge": 0.0
       },
       "string_riff": {
-        "safe_active": 0.33343269699738204,
+        "safe_active": 0.33255789581744466,
         "pre_echo": NaN,
         "post_echo": NaN,
-        "edge": 0.037519494195779164
+        "edge": 0.01078655916498974
       },
       "impact_stream": {
-        "safe_active": 0.9255442186806571,
+        "safe_active": 0.9213314354419708,
         "pre_echo": NaN,
         "post_echo": NaN,
-        "edge": 0.572209753372051
+        "edge": 0.10640851195369448
       }
     },
     "held_out": {
       "flowing_noise": {
-        "safe_active": 0.9999998870823118,
+        "safe_active": 0.99999990231461,
         "pre_echo": NaN,
         "post_echo": NaN,
         "edge": NaN
       },
       "multitone": {
-        "safe_active": 0.9999823821915521,
+        "safe_active": 0.999982500076294,
         "pre_echo": NaN,
         "post_echo": NaN,
         "edge": NaN
       },
       "pink_noise": {
-        "safe_active": 0.9999994069337845,
+        "safe_active": 0.9999994175301657,
         "pre_echo": NaN,
         "post_echo": NaN,
         "edge": NaN
       },
       "band_limited_noise": {
-        "safe_active": 0.9998857018020418,
+        "safe_active": 0.9998856130573485,
         "pre_echo": NaN,
         "post_echo": NaN,
         "edge": NaN
       },
       "near_nyquist_noise": {
-        "safe_active": 0.9999998367495007,
+        "safe_active": 0.9999998354249531,
         "pre_echo": NaN,
         "post_echo": NaN,
         "edge": NaN
       },
       "damped_string": {
-        "safe_active": 0.7949748337268829,
-        "pre_echo": 0.9261198751628399,
+        "safe_active": 0.7881045825779438,
+        "pre_echo": 0.9138736352324486,
         "post_echo": 0.0,
-        "edge": 0.18226446287754255
+        "edge": 0.18217351621924302
       },
       "isolated_click": {
         "safe_active": NaN,
-        "pre_echo": 0.9903053157031536,
-        "post_echo": 0.9956443086266518,
-        "edge": 0.3114042138611829
+        "pre_echo": 0.9619424492120743,
+        "post_echo": 0.9941291362047195,
+        "edge": 0.31133719299126555
       },
       "tone_burst": {
-        "safe_active": 0.7829737786575736,
-        "pre_echo": 0.28971006721258163,
-        "post_echo": 0.4233316381772359,
-        "edge": 0.6752245053684832
+        "safe_active": 0.0,
+        "pre_echo": 0.2943846760317683,
+        "post_echo": 0.41368814557790756,
+        "edge": 0.6562123413508137
       },
       "clustered_impacts": {
-        "safe_active": 0.8447067752480507,
+        "safe_active": 0.8308664426207543,
         "pre_echo": 0.0,
-        "post_echo": 0.0,
-        "edge": 0.0
+        "post_echo": 0.003671036974992603,
+        "edge": 9.971544043057495e-05
       },
       "square_wave": {
         "safe_active": NaN,
@@ -184,22 +184,22 @@
         "edge": 0.0
       },
       "step_plateau": {
-        "safe_active": 0.9789175297540069,
+        "safe_active": 0.9780129326932735,
         "pre_echo": NaN,
         "post_echo": NaN,
         "edge": 0.0
       },
       "string_riff": {
-        "safe_active": 0.2366711359548693,
+        "safe_active": 0.2178453496308066,
         "pre_echo": NaN,
         "post_echo": NaN,
-        "edge": 0.03329875237411923
+        "edge": 0.015123504295683744
       },
       "impact_stream": {
-        "safe_active": 0.9288060795515776,
+        "safe_active": 0.9207398314028978,
         "pre_echo": NaN,
         "post_echo": NaN,
-        "edge": 0.4483375281240744
+        "edge": 0.13340687126891798
       }
     }
   }

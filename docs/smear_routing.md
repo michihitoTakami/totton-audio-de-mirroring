@@ -135,8 +135,9 @@ uv run python scripts/derive_capb_checkpoint.py \
   フレーム重みではなく出力サンプルごとの重みを返します（metadata の
   `controller_weight_layout = batch,prototype,output_sample`）。外部の FIR 実装は補間せずにそのまま
   ブレンドする必要があります。`totton-audio-nn` 側は未対応です。
-- **`routing/` の診断と README の routing 図はフレーム重みを読みます。** run18 が実際に使う重みは
-  `CAPB.blend_weights()` で、図は run17 のままです。
+- **`routing/` の診断と README の routing 図は、実際に使う重みを読みます。** 出力サンプル単位の重み
+  （`CAPB.blend_weights()`）をフレームごとに平均した値で、`evaluation/routing_analysis.py` の
+  `applied_blend_weights()` が返します。smear routing のない checkpoint では従来と同じ値になります。
 - **学習はしていません。** 規則のしきい値は合成 probe と録音 4 本で決めました。
 
 ## 経緯

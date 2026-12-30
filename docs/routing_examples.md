@@ -1,6 +1,6 @@
 # 音源ごとのprototype選択
 
-推奨checkpoint（run17、44.1 kHz系列と48 kHz系列）でcontrollerが実際に選ぶ混合比です。CAPB全体の概要は[README](../README.md)の図を参照してください。
+推奨checkpoint（run18、44.1 kHz系列と48 kHz系列）で実際にブレンドへ使われる混合比です。controllerのフレーム重みを出力レートへ補間し、smear routingを掛けたあとの重みを、フレームごとに平均しています。CAPB全体の概要は[README](../README.md)の図を参照してください。
 
 ![音源ごとの混合比](images/routing_by_source.png)
 
@@ -8,10 +8,10 @@
 
 ## 読み取り
 
-- 定常toneとpink noiseは`sharp` 100%です。矩形波は`gentle` 100%、孤立clickは`mid` 0.72 / `gentle` 0.28です。
-- 実録音の定常部は`sharp`が93〜100%を占めます（run16は79〜99%）。transient dwell射影が、打撃から5.8 ms以上離れた区間を`sharp`へ戻すためです。
-- 打楽器系（ドラム、ハイハット、フォーリー）の過渡フレームでは`gentle`が21〜41%、`mid`が7〜24%です。run16の`gentle` 42〜60%に対し、打撃の±1.5 msを外れた区間が`mid`と`sharp`へ移っています。
-- 水音やアイスキューブのように打点が緩い素材は、過渡フレームでも`sharp`が88〜91%を保ちます。
+- 定常toneとpink noiseは`sharp` 100%です。矩形波は`gentle` 100%、孤立clickは`mid` 0.46 / `gentle` 0.54です（run17は`mid` 0.72 / `gentle` 0.28。smear routingが孤立イベントを`gentle`へ寄せます）。
+- 実録音の定常部は`sharp`が91〜100%を占めます。
+- 打楽器系（ドラム、ハイハット、フォーリー）の過渡フレームでは`gentle`が15〜28%、`mid`が17〜39%です。run17の`gentle` 21〜41%に対し、傾き最大点の±0.8 msを外れた区間がapodizingの`mid`へ移っています。
+- 水音やアイスキューブのように打点が緩い素材は、過渡フレームでも`sharp`が84〜85%を保ちます。
 
 ## 図の再生成
 
@@ -27,6 +27,6 @@ uv run python scripts/plot_readme_routing_figures.py \
 
 | 内容 | 場所 |
 |---|---|
-| sweep spectrogram、THD、IMD、AMサイドバンド | `reports/release/run17_transient_dwell_20260922/visualization/distortion/` |
-| impulse応答と長い尾 | `reports/release/run17_transient_dwell_20260922/visualization/impulse/` |
-| gate結果一式 | `reports/release/run17_transient_dwell_20260922/gates/` |
+| sweep spectrogram、THD、IMD、AMサイドバンド | `reports/release/run18_smear_routing_20261230/visualization/distortion/` |
+| impulse応答と長い尾 | `reports/release/run18_smear_routing_20261230/visualization/impulse/` |
+| gate結果一式 | `reports/release/run18_smear_routing_20261230/gates/` |

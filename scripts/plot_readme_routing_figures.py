@@ -32,15 +32,18 @@ from totton_audio_de_mirroring.data.probe_generators import (
     generate_isolated_click,
     generate_square_wave,
 )
-from totton_audio_de_mirroring.evaluation.routing_analysis import transient_strength
+from totton_audio_de_mirroring.evaluation.routing_analysis import (
+    applied_blend_weights,
+    transient_strength,
+)
 from totton_audio_de_mirroring.models.capb import CAPB, capb_from_checkpoint
 
 RELEASE_CHECKPOINTS: dict[int, Path] = {
     44_100: Path(
-        "data/checkpoints/capb/run17_transient_dwell_20260922_44k1/capb_best.pt"
+        "data/checkpoints/capb/run18_smear_routing_20261230_44k1/capb_best.pt"
     ),
     48_000: Path(
-        "data/checkpoints/capb_48k/run17_transient_dwell_20260922_48k/capb_best.pt"
+        "data/checkpoints/capb_48k/run18_smear_routing_20261230_48k/capb_best.pt"
     ),
 }
 REAL_SOURCES: tuple[tuple[str, str], ...] = (
@@ -60,6 +63,8 @@ REAL_SOURCES: tuple[tuple[str, str], ...] = (
 OVERVIEW_SOURCE = "drum loop 110 BPM (44.1k)"
 EXCERPT_SEC = 8.0
 OVERVIEW_SEC = 1.2
+# Timeline resolution in output samples; finer than the 0.8 ms gentle core.
+TIMELINE_BIN_SAMPLES = 8
 RESPONSE_FFT = 1 << 16
 RESPONSE_MAX_HZ = 32_000.0
 RESPONSE_FLOOR_DB = -130.0
@@ -222,7 +227,7 @@ def _pink_noise(num_samples: int) -> np.ndarray:
 def _analyze(
     label: str, signal: np.ndarray, sample_rate: int, models: dict[int, CAPB]
 ) -> SourceAnalysis:
-    """Run the controller and split its weights into sustained and transient frames.
+    """Read the applied blend weights and split them into sustained and transient frames.
 
     Args:
         label: Human-readable source name.
@@ -239,11 +244,13 @@ def _analyze(
     if sample_rate not in models:
         raise ValueError(f"No checkpoint for {sample_rate} Hz source {label}.")
     model = models[sample_rate]
-    device = next(model.parameters()).device
-    source = torch.from_numpy(np.asarray(signal, dtype=np.float32)).to(device)
-    with torch.no_grad():
-        weights = model.controller_weights(source.unsqueeze(0)).squeeze(0).cpu().numpy()
-    sustained, transient = _frame_subset_means(signal, weights)
+    frame_weights = applied_blend_weights(model, signal)
+    sustained, transient = _frame_subset_means(signal, frame_weights)
+    timeline_bins = max(
+        frame_weights.shape[1],
+        signal.size * model.upsample_ratio // TIMELINE_BIN_SAMPLES,
+    )
+    weights = applied_blend_weights(model, signal, timeline_bins)
     return SourceAnalysis(
         label=label,
         sample_rate=sample_rate,
@@ -262,7 +269,7 @@ def _frame_subset_means(
 
     Args:
         signal: Mono source-rate waveform.
-        weights: Convex weights shaped (prototype, frame).
+        weights: Applied convex weights shaped (prototype, frame).
 
     Returns:
         Mean weights over the quietest-motion half and the top five percent
@@ -481,7 +488,7 @@ def _plot_by_source(analyses: list[SourceAnalysis], output_path: Path) -> None:
         fontsize=11,
     )
     figure.suptitle(
-        "CAPB run17 - which prototype the controller blends, by source",
+        "CAPB run18 - which prototype renders each frame, by source",
         color=INK,
         fontsize=14,
     )

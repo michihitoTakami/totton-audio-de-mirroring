@@ -279,3 +279,39 @@ def test_controller_export_returns_sample_rate_weights_with_smear_routing() -> N
         metadata[script.METADATA_KEY_WEIGHT_INTERPOLATION]
         == script.SAMPLE_WEIGHT_INTERPOLATION
     )
+
+
+def test_applied_blend_weights_report_the_sample_rate_path() -> None:
+    """Diagnostics must see the smear routing, not only the frame weights."""
+    from totton_audio_de_mirroring.evaluation.routing_analysis import (
+        applied_blend_weights,
+    )
+
+    torch.manual_seed(0)
+    model = _model(ENABLED).eval()
+    signal = np.zeros(8_192, dtype=np.float32)
+    signal[4_096:] = 0.5
+
+    with torch.no_grad():
+        frames = model.controller_weights(torch.from_numpy(signal).unsqueeze(0))
+    pooled = applied_blend_weights(model, signal)
+    fine = applied_blend_weights(model, signal, 2_048)
+
+    assert pooled.shape == (len(model.prototype_names), frames.shape[-1])
+    assert fine.shape == (len(model.prototype_names), 2_048)
+    np.testing.assert_allclose(pooled.sum(axis=0), 1.0, atol=1e-6)
+    np.testing.assert_allclose(fine.sum(axis=0), 1.0, atol=1e-6)
+    assert np.all(fine >= 0.0)
+
+
+def test_applied_blend_weights_reject_invalid_input() -> None:
+    """Empty signals and out-of-range bin counts are rejected."""
+    from totton_audio_de_mirroring.evaluation.routing_analysis import (
+        applied_blend_weights,
+    )
+
+    model = _model(ENABLED).eval()
+    with pytest.raises(ValueError, match="non-empty finite"):
+        applied_blend_weights(model, np.zeros(0, dtype=np.float32))
+    with pytest.raises(ValueError, match="bin_count"):
+        applied_blend_weights(model, np.zeros(4_096, dtype=np.float32), 0)

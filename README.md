@@ -12,7 +12,7 @@ CAPB（Constrained Adaptive Prototype-Blend）を用いた、波形の立ち上�
 
 ![CAPBの概要](docs/images/capb_overview.png)
 
-左は3本の固定FIRの振幅特性、右はドラムループに対してcontrollerが選んだ混合比です（推奨checkpoint run16、44.1 kHz系列）。定常部はほぼ`sharp`のみで、打撃の瞬間だけ`gentle`と`mid`が入ります。
+左は3本の固定FIRの振幅特性、右はドラムループに対して実際にブレンドへ使われた混合比です（推奨checkpoint run18、44.1 kHz系列）。定常部はほぼ`sharp`のみで、打撃の瞬間だけ`gentle`と`mid`が入ります。
 
 音源ごとの選択結果は[docs/routing_examples.md](docs/routing_examples.md)、sweepやサイドバンドなどの測定図は[reports/release/](reports/release/)にあります。
 

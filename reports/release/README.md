@@ -60,8 +60,9 @@ run17に対する差分（帯域制限した格子外イベントはStage 2通�
 - 48 kHzだけmidの阻止端を22 kHz、孤立イベントのgentle寄せを`0.15〜0.35`にしています。両系列を同じ定数に
   すると、格子上impulseの正規化位置とpre-echoで48 kHzが44.1 kHzを上回り、release qualityの系列間検査が
   不合格でした（検査は変更していません）。
-- `routing/routing_gates_*.json`はcontrollerのフレーム重みを読む補助診断で、run17と同じ値です（R2〜R4は
-  run17と同じ理由で定義上0）。run18が実際に使う出力サンプル単位の重みは`CAPB.blend_weights()`です。
+- `routing/routing_gates_*.json`は、実際にブレンドへ使う出力サンプル単位の重み（`CAPB.blend_weights()`）を
+  フレームごとに平均して測った補助診断です。R1は`0.9995` / `0.9999`でrun17と同じ、R2〜R4はrun17と同じ理由で
+  定義上0です。
 - controller ONNXは、smear routingが有効なcheckpointでは出力サンプル単位の重みを返します
   （`controller_weight_layout = batch,prototype,output_sample`）。`totton-audio-nn`側は未対応です。
 - null testの入力probeはrun17と同じ定義（2 s log sweep + ノイズ1e-3 + 3クリック、16 bit）を乱数seed 0で

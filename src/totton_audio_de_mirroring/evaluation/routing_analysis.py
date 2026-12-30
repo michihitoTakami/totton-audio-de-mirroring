@@ -3,8 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
+import torch
+import torch.nn.functional as F
+
+if TYPE_CHECKING:
+    from totton_audio_de_mirroring.models.capb import CAPB
 
 
 @dataclass(frozen=True)
@@ -149,3 +155,50 @@ def _validate_signal(signal: np.ndarray) -> np.ndarray:
     if not np.all(np.isfinite(clean)):
         raise ValueError("signal must contain only finite samples.")
     return clean
+
+
+def applied_blend_weights(
+    model: CAPB, signal: np.ndarray, bin_count: int | None = None
+) -> np.ndarray:
+    """Return the weights the blend applies, averaged into equal time bins.
+
+    Args:
+        model: Loaded CAPB model in evaluation mode.
+        signal: Mono source-rate waveform.
+        bin_count: Number of equal time bins. Defaults to the controller
+            frame count, which keeps frame-resolution diagnostics comparable.
+
+    Returns:
+        Convex weights shaped (prototype, bin).
+
+    Raises:
+        ValueError: If the signal is not a non-empty finite 1-D waveform or
+            the bin count is outside the output length.
+
+    Physical Basis:
+        The blend runs on per-output-sample weights: frame weights are
+        interpolated and, when the checkpoint enables it, pass the smear
+        routing, whose 0.8 ms gentle core is narrower than one controller
+        frame. Averaging the applied weights over a bin gives the fraction of
+        that bin each prototype renders, so diagnostics describe the audio
+        path rather than the controller head. Averaging preserves convexity.
+    """
+    values = np.asarray(signal, dtype=np.float32)
+    if values.ndim != 1 or values.size == 0 or not np.all(np.isfinite(values)):
+        raise ValueError("signal must be a non-empty finite 1-D waveform.")
+    device = next(model.parameters()).device
+    source = torch.from_numpy(np.array(values, copy=True)).to(device).unsqueeze(0)
+    with torch.no_grad():
+        bins = (
+            int(model.controller_weights(source).shape[-1])
+            if bin_count is None
+            else int(bin_count)
+        )
+        applied = model.blend_weights(source)
+        if not 0 < bins <= applied.shape[-1]:
+            raise ValueError(
+                f"bin_count must be in [1, {applied.shape[-1]}], got {bins}."
+            )
+        pooled = F.adaptive_avg_pool1d(applied, bins)
+        pooled = pooled / pooled.sum(dim=1, keepdim=True).clamp_min(1.0e-12)
+    return np.asarray(pooled.squeeze(0).cpu().numpy(), dtype=np.float64)
